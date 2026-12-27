@@ -10,6 +10,9 @@
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
+    "sync:sw": "node scripts/sync-sw.mjs",
+    "prepack": "npm run sync:sw",
+    "predist": "npm run sync:sw",
     "pack": "electron-builder --dir",
     "dist": "electron-builder",
     "test": "node --test test/app.test.cjs",

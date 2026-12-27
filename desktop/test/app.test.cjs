@@ -92,3 +92,48 @@ test('books open from the file manager, and everything is there after a restart'
   if (process.env.FOLIO_SHOT) await app.page.screenshot({ path: process.env.FOLIO_SHOT });
   await app.close();
 });
+
+test('Platus UI: pt-BR, certificado, dobrar livro e remover livro', { timeout: 180000 }, async () => {
+  const sample = path.join(dir, 'platus-ui.pdf');
+  fs.writeFileSync(sample, pdf('Platus'));
+  const app = await start(FOLIO, sample);
+  await until('the PDF to open', () => reading(app.page));
+
+  // Título e idioma pt-BR
+  const head = await app.page.evaluate(() => ({ title: document.title, lang: document.documentElement.lang }));
+  assert.deepEqual(head, { title: 'Platus', lang: 'pt-BR' });
+
+  // Dobrar o livro (modo uma página) e desdobrar
+  const foldState = await app.page.evaluate(() => {
+    const btn = document.getElementById('rb-fold');
+    btn.click();
+    const folded = { solo: folio.reader.solo, pressed: btn.getAttribute('aria-pressed'), saved: localStorage.getItem('platus.folded') };
+    btn.click();
+    const open = { solo: folio.reader.solo, pressed: btn.getAttribute('aria-pressed'), saved: localStorage.getItem('platus.folded') };
+    return { folded, open };
+  });
+  assert.deepEqual(foldState.folded, { solo: true, pressed: 'true', saved: '1' });
+  assert.equal(foldState.open.pressed, 'false');
+  assert.equal(foldState.open.saved, '0');
+
+  // Aba Informações em Configurações com certificado de Marcos
+  const cert = await app.page.evaluate(() => {
+    document.getElementById('settings-btn').click();
+    document.querySelector('[data-tab="info"]').click();
+    const pane = document.querySelector('[data-pane="info"]');
+    return { hidden: pane.hidden, text: pane.textContent };
+  });
+  assert.equal(cert.hidden, false);
+  assert.match(cert.text, /Certificado de Autoria/);
+  assert.match(cert.text, /Marcos/);
+
+  // Botão visível "Remover livro" no painel Sobre este livro
+  const removeBtn = await app.page.evaluate(() => {
+    document.getElementById('details-btn').click();
+    const btn = document.querySelector('[data-act="remove-top"]');
+    return btn ? { text: btn.textContent.trim(), hidden: btn.hidden } : null;
+  });
+  assert.deepEqual(removeBtn, { text: 'Remover livro', hidden: false });
+
+  await app.close();
+});
