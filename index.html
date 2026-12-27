@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Platus</title>
+<meta name="description" content="Uma biblioteca pessoal para PDF, EPUB e texto: estante e leitor 3D com marca-texto, caneta e lápis, totalmente offline.">
+<meta name="theme-color" content="#e6e3db">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Platus">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preload" href="fonts/folio-serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
+</head>
+<!-- .s: apenas na estante; .r: apenas com um livro aberto. Ícones e nomes: ui.js -->
+<body data-theme="light" data-mode="shelf">
+<canvas id="stage" aria-label="Estante"></canvas>
+
+<header id="bar">
+  <div class="cap">
+    <button type="button" class="ib r" id="rb-close" data-i="left" data-n="Voltar para a estante"></button>
+    <button type="button" class="ib" id="now-btn" data-i="index" data-n="Todos os livros"></button>
+    <button type="button" class="ib" id="find-btn" data-i="loupe" data-n="Buscar"></button>
+    <button type="button" class="ib s" id="sort-btn" data-i="arrange" data-n="Organizar a estante" aria-haspopup="true" aria-expanded="false"></button>
+  </div>
+  <button type="button" id="bar-name" hidden></button>
+  <div class="cap">
+    <button type="button" class="ib" id="type-btn" data-i="type" data-n="Tipografia" aria-pressed="false" hidden></button>
+    <button type="button" class="ib" id="details-btn" data-i="info" data-n="Sobre este livro"></button>
+    <button type="button" class="ib" id="light-btn" data-n="Luz e ambiente" aria-haspopup="true" aria-expanded="false"><span data-i="lamp"></span><span id="light-time"></span></button>
+    <button type="button" class="ib s" id="add-btn" data-i="plus" data-n="Adicionar livros" aria-haspopup="true" aria-expanded="false"></button>
+    <button type="button" class="ib" id="settings-btn" data-i="settings" data-n="Configurações"></button>
+  </div>
+</header>
+
+<div id="finder" role="group" aria-label="Resultados encontrados" hidden>
+  <button type="button" class="ib" id="find-prev" data-i="left" data-n="Anterior"></button>
+  <button type="button" id="find-what"></button>
+  <button type="button" class="ib" id="find-next" data-i="right" data-n="Próximo"></button>
+  <button type="button" class="ib" id="find-end" data-i="close" data-n="Encerrar busca"></button>
+</div>
+
+<section id="empty" hidden>
+  <button type="button" id="empty-add" data-i="plus" data-n="Adicionar livros"></button>
+  <button type="button" class="btn" id="empty-folder">Adicionar uma pasta</button>
+  <button type="button" class="btn" id="empty-catalogue">Catálogo</button>
+</section>
+
+<nav id="tray" aria-label="Páginas e ferramentas" hidden>
+  <button type="button" class="ib" id="rb-back" hidden></button>
+  <div class="tray-pages">
+    <button type="button" class="ib" id="rb-prev" data-i="left" data-n="Página anterior"></button>
+    <button type="button" id="rb-pages" aria-label="Ir para uma página"><span id="rb-left">1</span><i aria-hidden="true">–</i><span id="rb-right">2</span></button>
+    <button type="button" class="ib" id="rb-next" data-i="right" data-n="Próxima página"></button>
+    <button type="button" class="ib" id="rb-bookmark" data-i="flag" data-n="Marcador" aria-pressed="false"></button>
+  </div>
+  <button type="button" class="ib" id="rb-hand" data-i="hand" data-n="Sem ferramenta" aria-pressed="true"></button>
+  <div class="tray-tools" role="group" aria-label="Ferramentas">
+    <button type="button" id="rb-pen" data-tool="pen" aria-pressed="false"></button>
+    <button type="button" id="rb-pencil" data-tool="pencil" aria-pressed="false"></button>
+    <button type="button" id="rb-yellow" data-tool="yellow" aria-pressed="false"></button>
+    <button type="button" id="rb-pink" data-tool="pink" aria-pressed="false"></button>
+    <button type="button" id="rb-eraser" data-tool="eraser" aria-pressed="false"></button>
+  </div>
+  <div class="tray-more">
+    <button type="button" class="ib" id="rb-undo" data-i="undo" data-n="Desfazer" disabled></button>
+    <button type="button" class="ib" id="rb-redo" data-i="redo" data-n="Refazer" disabled></button>
+    <button type="button" class="ib" id="rb-mag" data-i="glass" data-n="Lupa de leitura" aria-pressed="false"></button>
+  </div>
+</nav>
+<button type="button" id="tray-mini" aria-label="Ferramentas"></button>
+
+<div class="pop menu" id="add-menu" role="menu" hidden tabindex="-1">
+  <button type="button" role="menuitem" id="add-catalogue"><span data-i="globe"></span>Catálogo</button>
+  <button type="button" role="menuitem" id="add-files"><span data-i="file"></span>Arquivos</button>
+  <button type="button" role="menuitem" id="add-folder-btn"><span data-i="folder"></span>Uma pasta, como estante</button>
+</div>
+
+<div class="pop" id="arrange-pop" aria-label="Organizar a estante" hidden tabindex="-1">
+  <div class="cols">
+    <div class="menu" id="ap-group" role="radiogroup" aria-label="Agrupar"><h3>Agrupar</h3></div>
+    <div class="menu" id="ap-order" role="radiogroup" aria-label="Ordenar"><h3>Ordenar</h3></div>
+  </div>
+  <div id="ap-shelves" hidden></div>
+</div>
+
+<div class="pop" id="light-pop" aria-label="Luz e ambiente" hidden tabindex="-1">
+  <div class="lights" id="lp-lights" role="group" aria-label="Luzes"></div>
+  <div id="lp-more"></div>
+  <div class="line" id="lp-page"><div id="lp-day"></div><button type="button" class="ib toggle" id="lp-dark" data-i="moon" data-n="Páginas escuras" aria-pressed="false"></button></div>
+  <div class="room">
+    <div class="swatches" id="lp-wall" role="radiogroup" aria-label="Parede"></div>
+    <div class="swatches s" id="lp-board" role="radiogroup" aria-label="Prateleira"></div>
+  </div>
+</div>
+
+<div class="pop" id="goto" aria-label="Ir para uma página" hidden tabindex="-1">
+  <div class="goto-track"><input type="range" id="goto-range" min="1" max="2" value="1" aria-label="Página"><div id="goto-flags" aria-hidden="true"></div></div>
+  <div class="goto-num"><input type="text" id="goto-num" inputmode="numeric" enterkeyhint="go" autocomplete="off" aria-label="Página"><span id="goto-of"></span></div>
+  <label class="goto-own"><span>Impresso nesta página</span><input type="text" id="goto-own" inputmode="numeric" enterkeyhint="done" autocomplete="off"></label>
+</div>
+
+<div class="pop" id="picked" role="group" aria-label="Palavras selecionadas" hidden tabindex="-1">
+  <button type="button" class="ib" data-act="copy" data-i="copy" data-n="Copiar"></button>
+  <button type="button" class="ib" data-mark="yellow"><i class="dot"></i></button>
+  <button type="button" class="ib" data-mark="pink"><i class="dot"></i></button>
+  <button type="button" class="ib" data-dye="next" data-n="Outra cor" hidden><i class="dot"></i></button>
+  <button type="button" class="ib" data-dye="none" data-i="trash" data-n="Remover destaque" hidden></button>
+  <button type="button" class="ib" data-act="find" data-i="loupe" data-n="Buscar neste livro"></button>
+</div>
+
+<textarea id="note-in" aria-label="Uma nota na página" rows="1" autocapitalize="sentences" spellcheck="false" hidden></textarea>
+<i id="caret" aria-hidden="true" hidden></i>
+
+<div class="pop" id="ink-pop" aria-label="Ferramenta" hidden tabindex="-1"></div>
+
+<aside id="panel" hidden tabindex="-1">
+  <div class="panel-head"><h2 id="panel-name"></h2><div id="panel-tools"></div><button type="button" class="ib" id="panel-close" data-i="close" data-n="Fechar"></button></div>
+  <div class="panel-body" id="panel-body"></div>
+</aside>
+
+<button type="button" id="flag-tip" hidden></button>
+<div id="toast" role="status" aria-live="polite"><span></span><i></i></div>
+<div id="drop" hidden><span data-i="plus"></span></div>
+<input type="file" id="file-input" accept="application/pdf,.pdf,application/epub+zip,.epub,text/plain,.txt,.md,text/xml,.xml,.json,.gz" multiple hidden>
+<input type="file" id="folder-input" webkitdirectory multiple hidden>
+<input type="file" id="cover-input" accept="image/*" hidden>
+<input type="file" id="backup-input" accept=".zip,application/zip" hidden>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

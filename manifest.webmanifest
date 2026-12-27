@@ -1,0 +1,19 @@
+{
+  "name": "Platus — Biblioteca de PDF",
+  "short_name": "Platus",
+  "description": "Uma estante e leitor 3D para seus PDFs, EPUBs e textos, com marca-texto e caneta. Funciona offline; seus arquivos nunca saem do dispositivo.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#e6e3db",
+  "theme_color": "#e6e3db",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "file_handlers": [
+    { "action": "./", "accept": { "application/pdf": [".pdf"], "application/epub+zip": [".epub"], "text/plain": [".txt"] } }
+  ]
+}
