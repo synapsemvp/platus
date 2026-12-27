@@ -151,7 +151,22 @@ class App {
 
   // ================================================================= renderer & scene
   initRenderer() {
-    const r = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    const tries = [
+      { antialias: true, alpha: true, powerPreference: 'high-performance' },
+      { antialias: false, alpha: true, powerPreference: 'default' },
+      { antialias: false, alpha: false, powerPreference: 'low-power' },
+    ];
+    let r = null;
+    let lastErr = null;
+    for (const opts of tries) {
+      try {
+        r = new THREE.WebGLRenderer({ canvas: this.canvas, ...opts });
+        break;
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    if (!r) throw lastErr || new Error('Error creating WebGL context.');
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     r.setClearColor(0x000000, 0);
     r.outputColorSpace = THREE.SRGBColorSpace;
@@ -1842,7 +1857,11 @@ const app = new App();
 window.folio = app;
 app.init().catch((err) => {
   console.error(err);
-  document.body.insertAdjacentHTML('beforeend', `<p style="position:fixed;left:16px;bottom:60px;font:12px monospace">Could not start: ${String(err.message || err)}</p>`);
+  const msg = String(err.message || err);
+  const hint = /webgl/i.test(msg)
+    ? '<br><br>Dica: feche outras abas, abra direto no Chrome (Android) ou Safari (iPad), desative a economia de bateria ou reinicie o navegador.'
+    : '';
+  document.body.insertAdjacentHTML('beforeend', `<p style="position:fixed;left:16px;right:16px;bottom:60px;font:13px/1.45 sans-serif;color:#1a1917;background:rgba(255,255,255,.9);padding:12px 14px;border-radius:10px">Não foi possível iniciar o Platus: ${msg}${hint}</p>`);
 });
 
 // Offline support. Service workers need a secure context (https:// or localhost); add ?dev to the URL
