@@ -167,7 +167,7 @@ class App {
       }
     }
     if (!r) throw lastErr || new Error('Error creating WebGL context.');
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isTouch ? 1.5 : 2));
     r.setClearColor(0x000000, 0);
     r.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer = r;

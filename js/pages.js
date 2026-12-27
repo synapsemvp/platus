@@ -93,7 +93,7 @@ export class Pages {
   computeTexHeight() {
     const app = this.app;
     const isTouch = app.isTouch;
-    const max = Math.min(app.renderer.capabilities.maxTextureSize, isTouch ? 3072 : 4096);
+    const max = Math.min(app.renderer.capabilities.maxTextureSize, isTouch ? 2048 : 4096);
     // how high a page stands on the screen, in its pixels; an image made just that size would be blurred once more as it
     // is laid on the tilted page, so it is made finer
     const fit = this.readFit();
