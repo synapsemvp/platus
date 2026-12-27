@@ -49,6 +49,6 @@ npm run dist     # gera o instalador para o seu sistema em desktop/dist/
 
 ## Créditos e licença
 
-- **Personalização e versão em português (Platus):** feito por **Marcos Paiva**.
+- **Personalização e versão em português (Platus):** feito por **synapse**.
 - **Base do projeto:** derivado do projeto open source [Folio](https://github.com/proclus381/folio) de `proclus381`.
 - **Licença:** distribuído sob a licença [GPL-3.0](LICENSE).
