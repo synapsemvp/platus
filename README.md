@@ -51,3 +51,4 @@ npm run dist     # gera o instalador para o seu sistema em desktop/dist/
 
 - **Personalização e versão em português (Platus):** feito por **synapse**.
 - **Licença:** distribuído sob a licença [GPL-3.0](LICENSE).
+- Inspirado no OpenSource Folio
