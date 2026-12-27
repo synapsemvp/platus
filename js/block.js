@@ -228,7 +228,7 @@ export class BlockShape {
     const { Wp, rd } = this.d;
     const n = NARC + 1;
     const T = Math.max(1e-3, this.hL + this.hR);
-    const e = smoothstep(0, 1, open);
+    const e = smoothstep(0, 1, Math.min(1, open));
     const beta = Math.PI * open;
     const c = Math.cos(beta);
     const s = Math.sin(beta);

@@ -501,7 +501,23 @@ export class Reader {
       r.position.lerp(P.c.pos, k);
       r.quaternion.slerp(P.c.quat, k);
       r.scale.setScalar(lerp(r.scale.x, P.c.scale, k));
+      if (this.foldAnim > 0.001 && this.foldAnim < 0.999) {
+        // Gentle 3D tilt while the half swings backward so the physical fold depth is visible
+        const tilt = Math.sin(Math.PI * this.foldAnim) * 20 * DEG;
+        r.quaternion.multiply(_q.setFromAxisAngle(UP, tilt));
+      }
       if (r.position.distanceToSquared(P.c.pos) > 1e-6 || 1 - Math.abs(r.quaternion.dot(P.c.quat)) > 1e-7) busy = true;
+    }
+
+    // physical 3D fold animation (prototype): open = 1 (flat 180°) → 2 (folded back 360°)
+    if (this.phase === 'reading') {
+      const wantFold = this.folded ? 1 : 0;
+      if (Math.abs(this.foldAnim - wantFold) > 0.001) {
+        this.foldAnim += (wantFold - this.foldAnim) * (1 - Math.exp(-dt * 8));
+        if (Math.abs(this.foldAnim - wantFold) <= 0.001) this.foldAnim = wantFold;
+        busy = true;
+      }
+      open = 1 + this.foldAnim;
     }
 
     // zoom & pan

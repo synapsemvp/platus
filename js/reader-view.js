@@ -29,6 +29,7 @@ export class View {
     } catch {
       this.folded = false;
     }
+    this.foldAnim = this.folded ? 1 : 0; // 0: open flat (180°), 1: folded back physically (360°)
     this.riding = null; // the leaf the view goes over with
     this.rest = { z: 1, x: 0, y: 0 };
     this.panSoft = SOFT.usual;
