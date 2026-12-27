@@ -206,7 +206,7 @@ export class Turning {
     if (this.fan) return false;
     const hL = (tp * this.leftCount()) / leaves;
     if (!this.model.set(hL, tp - hL, this.openness)) return false;
-    if (this.openness <= 1) this.lightStale = true;
+    this.lightStale = true;
     return true;
   }
 

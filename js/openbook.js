@@ -270,15 +270,15 @@ export class OpenBook {
     this.layTable();
     this.layOutside();
     this.rest.read(this.shape);
-    if (open >= 1 && open <= 1.001) {
+    if (open >= 1) {
       this.tops = [this.shape.makeTop(0), this.shape.makeTop(1)];
       // shadows of leaves in the air are kept as they fall on this level (the higher stack's, so they're sharp there)
       this.level = Math.max(this.tops[0].h, this.tops[1].h);
     }
-    this.spine.mesh.visible = this.hollow.mesh.visible = open >= 1 && open < 1.02;
-    this.table.mesh.visible = open > 0.6 && open < 1.05;
+    this.spine.mesh.visible = this.hollow.mesh.visible = open >= 1;
+    this.table.mesh.visible = open > 0.6;
     const { strength, swing } = this.mats.table.uniforms;
-    strength.value = open > 1 ? Math.max(0, 1 - (open - 1) * 4) : smoothstep(0.6, 1, open);
+    strength.value = smoothstep(0.6, 1, open);
     const up = Math.PI * (1 - open);
     const L = this.shape.foot[1] + this.d.Wp + this.d.ov;
     swing.value.set(L * Math.cos(up), L * Math.sin(up), this.d.Hp / 2 + this.d.ov, smoothstep(0, 0.12, up));
@@ -319,14 +319,14 @@ export class OpenBook {
     // (while it swings its parts keep the light they have lying open)
     const { open } = this;
     const { hL, hR } = this;
-    if (open !== 1) this.set(hL, hR, 1);
+    if (open < 1) this.set(hL, hR, 1);
     const { Wp, Hp, ov, bt, jb } = this.d;
     const b = this.shape.foot;
     this.bulk = new Bulk(this.shape, [0, 1].map((s) => ({ x0: b[s] + jb, x1: b[s] + Wp + ov })), Hp / 2 + ov, bt, this.tops);
     this.field.setShape(this.shape);
     for (const p of this.pieces) p.sample();
     this.job = this.steps();
-    if (open !== 1) this.set(hL, hR, open);
+    if (open < 1) this.set(hL, hR, open);
   }
 
   /** How far a book's lowest leaves stand off from the gutter, wherever it lies open: the most it is ever wide. */
@@ -552,7 +552,7 @@ export class OpenBook {
       }
     }
     this.boards.moved();
-    if (this.open < 1 || this.open > 1.001) return;
+    if (this.open < 1) return;
     // the case spine lies between the boards, sagging a little under the arch
     const S = this.spine;
     q = 0;
