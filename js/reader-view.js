@@ -24,6 +24,11 @@ export class View {
   startView() {
     this.side = 1; // the page you look at, when it is one: 0 the left, 1 the right
     this.both = false; // both pages asked for, on a screen that would show one
+    try {
+      this.folded = localStorage.getItem('platus.folded') === '1';
+    } catch {
+      this.folded = false;
+    }
     this.riding = null; // the leaf the view goes over with
     this.rest = { z: 1, x: 0, y: 0 };
     this.panSoft = SOFT.usual;
@@ -79,18 +84,37 @@ export class View {
     const H = app.height - ROOM.top - ROOM.bottom;
     let z = 1;
     let up = 0;
-    if (app.height > 1.05 * app.width)
+    if (this.folded || app.height > 1.05 * app.width)
       for (let i = 0; i < 6; i++) {
         const p = this.pageAt(1, z);
         up = this.flagsUp ? (FLAG.H - FLAG.STUCK + 0.15) * (d.Hc / 22.6) * p.cm : 0;
         z *= Math.min(W / p.w, (H - up) / p.h);
       }
-    this.alone = z > WORTH ? Math.min(z, 4) : 0;
+    this.alone = this.folded ? Math.min(Math.max(z, 1), 4) : z > WORTH ? Math.min(z, 4) : 0;
     this.flagRoom = up;
     if (!this.alone) this.both = false;
     this.side = this.sideOf(this.s, this.side);
     this.setRest();
     this.placeFlags();
+  }
+
+  /** Fold the book to see a single page, or open it back to two pages. */
+  toggleFold(force) {
+    const next = force ?? !this.folded;
+    this.folded = !!next;
+    this.both = false;
+    try {
+      localStorage.setItem('platus.folded', this.folded ? '1' : '0');
+    } catch {
+      /* not remembered */
+    }
+    this.measureView();
+    if (this.phase === 'reading') {
+      this.home();
+      this.updateBar();
+    }
+    this.app.ui.setFolded(this.folded);
+    this.app.ui.toast(this.folded ? 'Livro dobrado: uma página' : 'Duas páginas abertas', 1400);
   }
 
   /**

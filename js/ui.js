@@ -41,6 +41,7 @@ export class UI {
     on('rb-prev', () => r().prev());
     on('rb-next', () => r().next());
     on('rb-bookmark', () => r().toggleBookmark());
+    on('rb-fold', () => r().toggleFold());
     on('rb-back', () => r().returnToFinger());
     // no tool: to turn and move the pages
     on('rb-hand', () => {
@@ -304,6 +305,13 @@ export class UI {
 
   setMagnifier(on) {
     $('rb-mag').setAttribute('aria-pressed', String(on));
+  }
+
+  setFolded(on) {
+    const b = $('rb-fold');
+    if (!b) return;
+    b.setAttribute('aria-pressed', String(!!on));
+    setIcon(b, on ? 'open' : 'single', on ? 'Abrir duas páginas' : 'Dobrar o livro (uma página)');
   }
 
   toggleGoto(force) {

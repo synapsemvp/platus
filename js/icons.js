@@ -39,6 +39,7 @@ export const ICON = {
   flag: svg('<path d="M7 3.8h10v16.4l-5-4.1-5 4.1z"/>'),
   book: svg('<path d="M6 19V5.6a2 2 0 0 1 2-2h10.4v13.6H7.9A1.9 1.9 0 0 0 6 19zm0 0a1.6 1.6 0 0 0 1.7 1.5h10.7v-3.3"/>'),
   open: svg(`<path d="M12 18.6c-2.3-1.4-5-1.7-8.2-1.2V6.8c3.2-.5 5.9-.2 8.2 1.2 2.3-1.4 5-1.7 8.2-1.2v10.6c-3.2-.5-5.9-.2-8.2 1.2zM12 8v10.6"/>`),
+  single: svg('<rect x="5.5" y="3.6" width="13" height="16.8" rx="1.6"/><path d="M8.8 8.2h6.4M8.8 11.8h6.4M8.8 15.4h4.2"/>'),
   loupe: svg('<circle cx="10.4" cy="10.4" r="6.2"/><path d="M15 15l5.2 5.2"/>'),
   // (a lens over a letter, not the loupe that stands for a search)
   glass: svg('<circle cx="11" cy="10.6" r="7.3"/><path d="M16.4 15.9l4.2 4.4M8.2 13.7l2.8-6.6 2.8 6.6M9.1 11.7h3.8"/>'),

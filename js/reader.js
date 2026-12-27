@@ -1162,6 +1162,7 @@ export class Reader {
       undo: this.ink ? this.ink.undoStack.length > 0 : false,
       redo: this.ink ? this.ink.redoStack.length > 0 : false,
     });
+    this.app.ui.setFolded(this.folded);
   }
 
 
