@@ -9,7 +9,8 @@ import { NN } from './airleaf.js';
 import { Jump, jumpTime } from './jump.js';
 import { Leaf } from './leaf.js';
 
-const TURN = 0.82; // s: a page turned by a tap
+const IS_TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+const TURN = IS_TOUCH ? 0.52 : 0.82; // s: a page turned by a tap
 const MOST = 4; // leaves in the air at once from quick taps or swipes
 const APART = 0.055; // s: a leaf sets off this long after the one before, or the two would lie in one another
 
@@ -309,7 +310,7 @@ export class Turning {
       const gap = count > 1 ? 0.055 + 0.06 / (count - 1) : 0;
       for (let i = 0; i < count; i++) {
         const k = dir > 0 ? s0 + i : s0 - 1 - i;
-        this.flights.push(this.flight(k, dir, count > 1 ? 'fan' : 'auto', { age: -i * gap, dur: count > 1 ? 0.52 : TURN, curl: uncurled(count > 1 ? -0.25 : -0.3, 0.6) }));
+        this.flights.push(this.flight(k, dir, count > 1 ? 'fan' : 'auto', { age: -i * gap, dur: count > 1 ? (IS_TOUCH ? 0.38 : 0.52) : TURN, curl: uncurled(count > 1 ? -0.25 : -0.3, 0.6) }));
       }
       this.app.invalidate();
       return;

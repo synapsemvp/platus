@@ -31,10 +31,15 @@ import { Notes } from './note.js';
 import { Thumbs } from './thumbs.js';
 import { clamp, lerp, seg, easeInOutCubic, easeOutCubic, easeInOutSine, smoothDamp, smoothstep } from './anim.js';
 
-// (s) A book opens a few leaves short of your place, as a hand opens it; those last ones fall over after the cover.
+// (s) A book opens a few leaves short of your place on desktop; on touch devices it opens quickly straight to your place.
 const UP = new THREE.Vector3(0, 1, 0);
-const OPEN = { lift: 0.42, travelAt: 0.3, travel: 1.15, coverAt: 0.45, cover: 1.0, gapAt: 0.15, gap: 1.0, short: 3 };
-const CLOSE = { swing: 0.6, travelAt: 0.24, travel: 0.8, settleAt: 0.97, settle: 0.45, gapAt: 0.35, gap: 0.9, done: 1.47 };
+const IS_TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+const OPEN = IS_TOUCH
+  ? { lift: 0.18, travelAt: 0.1, travel: 0.55, coverAt: 0.18, cover: 0.45, gapAt: 0.05, gap: 0.45, short: 0 }
+  : { lift: 0.42, travelAt: 0.3, travel: 1.15, coverAt: 0.45, cover: 1.0, gapAt: 0.15, gap: 1.0, short: 3 };
+const CLOSE = IS_TOUCH
+  ? { swing: 0.32, travelAt: 0.12, travel: 0.4, settleAt: 0.48, settle: 0.25, gapAt: 0.15, gap: 0.45, done: 0.75 }
+  : { swing: 0.6, travelAt: 0.24, travel: 0.8, settleAt: 0.97, settle: 0.45, gapAt: 0.35, gap: 0.9, done: 1.47 };
 
 /**
  * How deep a book's pages dive into the fold (BlockShape; 1: as deep as they like). Printed close to the spine, as a tightly
@@ -611,7 +616,7 @@ export class Reader {
       this.rigStale = this.lightStale = false;
       book.relight();
     }
-    if (book.job && !book.work(this.app.stepping ? 1e9 : air ? 2 : 5)) this.app.invalidate();
+    if (book.job && !book.work(this.app.stepping ? 1e9 : air ? (IS_TOUCH ? 1 : 2) : IS_TOUCH ? 3 : 5)) this.app.invalidate();
   }
 
 

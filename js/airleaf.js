@@ -741,8 +741,11 @@ vec2 pageCoarse(float st, float v) {
 `;
 
 // ------------------------------------------------------------------ shadow on the pages
-const KEYS = 51; // lights over the window; each takes 5/255 of its light away where the leaf stands in it
-const FLAMES = 17; // over each flame; 15/255 each
+const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+const KEYS = COARSE ? 15 : 51; // lights over the window (15×17=255 or 51×5=255)
+const KEY_STEP = COARSE ? 17.0 : 5.0;
+const FLAMES = COARSE ? 5 : 17; // over each flame (5×51=255 or 17×15=255)
+const FLAME_STEP = COARSE ? 51.0 : 15.0;
 const PASSES = KEYS + 2 * FLAMES;
 
 export class LeafShade {
@@ -750,8 +753,7 @@ export class LeafShade {
   constructor(halfW = 24, halfH = 17) {
     this.half = new THREE.Vector2(halfW, halfH);
     this.at = new THREE.Vector4(halfW, halfH, 0, 0); // … and how far shadows slide per cm further down
-    const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-    this.target = new THREE.WebGLRenderTarget(384, 272, { samples: coarse ? 0 : 4, depthBuffer: true, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    this.target = new THREE.WebGLRenderTarget(COARSE ? 256 : 384, COARSE ? 182 : 272, { samples: COARSE ? 0 : 4, depthBuffer: true, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
     const g = new THREE.InstancedBufferGeometry();
     this.pos = new Float32Array(MAXL * NN * 3);
     this.off = new Float32Array(MAXL * NN); // how much a point counts: what lies on its stack shades no more than the stack does
@@ -795,7 +797,7 @@ void main() {
   float behind = step(0.0, position.x * (L.x - L.w * position.x));
   vO = off * mix(behind, 1.0, smoothstep(-0.25, 0.05, h));
   vT = fract(pass * 0.618034 + 0.31);
-  vC = (k < ${KEYS} ? vec3(5.0 / 255.0, 0.0, 0.0) : k < ${KEYS + FLAMES} ? vec3(0.0, 15.0 / 255.0, 0.0) : vec3(0.0, 0.0, 15.0 / 255.0));
+  vC = (k < ${KEYS} ? vec3(${KEY_STEP.toFixed(1)} / 255.0, 0.0, 0.0) : k < ${KEYS + FLAMES} ? vec3(0.0, ${FLAME_STEP.toFixed(1)} / 255.0, 0.0) : vec3(0.0, 0.0, ${FLAME_STEP.toFixed(1)} / 255.0));
 }`,
       fragmentShader: `varying vec3 vC;
 varying float vO;
