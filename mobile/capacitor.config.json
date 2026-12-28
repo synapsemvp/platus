@@ -1,0 +1,11 @@
+{
+  "appId": "io.github.marcos.platus",
+  "appName": "Platus",
+  "webDir": "www",
+  "backgroundColor": "#e6e3db",
+  "android": {
+    "backgroundColor": "#e6e3db",
+    "allowMixedContent": false,
+    "captureInput": true
+  }
+}

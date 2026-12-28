@@ -1,0 +1,72 @@
+name: Android APK
+
+on:
+  push:
+    branches: ['main']
+    paths:
+      - 'mobile/**'
+      - 'index.html'
+      - 'manifest.webmanifest'
+      - 'assets/**'
+      - 'css/**'
+      - 'fonts/**'
+      - 'icons/**'
+      - 'js/**'
+      - 'vendor/**'
+      - '.github/workflows/android-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-apk:
+    name: Build Debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Capacitor dependencies
+        run: npm ci
+
+      - name: Sync web assets and Capacitor Android
+        run: npm run sync
+
+      - name: Build Android debug APK
+        working-directory: mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Prepare APK filename
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Platus-android-debug.apk
+          ls -lh Platus-android-debug.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: platus-android-apk
+          path: mobile/Platus-android-debug.apk
+          if-no-files-found: error
+          retention-days: 30
