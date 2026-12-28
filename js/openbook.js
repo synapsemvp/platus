@@ -410,6 +410,10 @@ export class OpenBook {
 
   /** The light and shadow of the leaves in the air (`sheets`, from the right-hand side to the left). */
   fly(renderer, sheets) {
+    if (this.lite) {
+      this.shade.render(renderer, [], this.rest, this.level);
+      return;
+    }
     lightUniforms.shadeLevel.value = this.level;
     const { domeK, keyK } = lightUniforms;
     this.pockets.domeK = domeK.value.toArray();

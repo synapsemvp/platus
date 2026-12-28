@@ -191,6 +191,7 @@ export class Reader {
     app.shelf.ensureCover(entry);
     this.prepare();
     const book = this.model;
+    book.lite = app.liteMode;
     book.use(d, { cover: this.meta.rtl ? back : cover, back: this.meta.rtl ? cover : back, spine, cloth, hurt: entry.model.hurt });
     book.group.position.copy(d.center).multiplyScalar(-1);
     this.root.add(book.group);

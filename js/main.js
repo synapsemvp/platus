@@ -105,6 +105,7 @@ class App {
     this.libraryPaper = loadLibraryPaper(); // the paper of every book that hasn't one of its own
     this.livingWear = loadLivingWear(); // books wear as you read them (an option in Settings)
     this.strongThrough = loadStrongThrough(); // the other side's print shows more than it would (another)
+    this.liteMode = pref('lite', '0') === '1'; // reduced 3D effects & resolution for entry-level tablets
     this.handledCache = new WeakMap();
     this.theme = WALLS.some((w) => w.key === pref('theme', 'light')) ? pref('theme', 'light') : 'light';
     this.dirty = 3;
@@ -150,6 +151,10 @@ class App {
   }
 
   // ================================================================= renderer & scene
+  get targetPixelRatio() {
+    return Math.min(window.devicePixelRatio || 1, this.liteMode ? 1 : this.isTouch ? 1.25 : 2);
+  }
+
   initRenderer() {
     const tries = [
       { antialias: true, alpha: true, powerPreference: 'high-performance' },
@@ -167,11 +172,11 @@ class App {
       }
     }
     if (!r) throw lastErr || new Error('Error creating WebGL context.');
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isTouch ? 1.25 : 2));
+    r.setPixelRatio(this.targetPixelRatio);
     r.setClearColor(0x000000, 0);
     r.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer = r;
-    this.maxAniso = Math.min(this.isTouch ? 2 : 8, r.capabilities.getMaxAnisotropy());
+    this.maxAniso = Math.min(this.liteMode ? 1 : this.isTouch ? 2 : 8, r.capabilities.getMaxAnisotropy());
     this.canvas.addEventListener('webglcontextlost', (e) => e.preventDefault()); // (it comes back)
     this.canvas.addEventListener('webglcontextrestored', () => this.repaint());
   }
@@ -225,7 +230,7 @@ class App {
     this.h = h;
     this.lightRate = 30; // how often a second moving light is drawn; frame() lowers it where the device can't keep up
     this.strain = 0;
-    const ratio = Math.min(window.devicePixelRatio || 1, this.isTouch ? 1.25 : 2); // (another screen, or the browser's own zoom, changes it)
+    const ratio = this.targetPixelRatio; // (another screen, or the browser's own zoom, changes it)
     if (this.renderer.getPixelRatio() !== ratio) this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
@@ -568,6 +573,18 @@ class App {
     this.strongThrough = !!on;
     saveStrongThrough(this.strongThrough);
     if (this.reader.isOpen) this.reader.applyPaper();
+    this.invalidate();
+  }
+
+  setLiteMode(on) {
+    this.liteMode = !!on;
+    setPref('lite', this.liteMode ? '1' : '0');
+    this.maxAniso = Math.min(this.liteMode ? 1 : this.isTouch ? 2 : 8, this.renderer.capabilities.getMaxAnisotropy());
+    this.resize();
+    if (this.reader.isOpen) {
+      if (this.reader.model) this.reader.model.lite = this.liteMode;
+      this.reader.computeTexHeight();
+    }
     this.invalidate();
   }
 

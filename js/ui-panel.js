@@ -298,7 +298,8 @@ export class PanelUI {
        <div data-pane="app">
          <section><h3>Papel</h3><div id="pe-lib"></div></section>
          <section><div class="line"><span>Desgaste com a leitura</span><button type="button" class="switch" id="st-wear" role="switch" aria-checked="${app.livingWear}" aria-label="Os livros se desgastam conforme você lê"></button></div>
-         <div class="line"><span>Transparência forte</span><button type="button" class="switch" id="st-through" role="switch" aria-checked="${app.strongThrough}" aria-label="A impressão do verso aparece com mais força"></button></div></section>
+         <div class="line"><span>Transparência forte</span><button type="button" class="switch" id="st-through" role="switch" aria-checked="${app.strongThrough}" aria-label="A impressão do verso aparece com mais força"></button></div>
+         <div class="line"><span>Modo leve</span><button type="button" class="switch" id="st-lite" role="switch" aria-checked="${app.liteMode}" aria-label="Reduz efeitos 3D e resolução para maior fluidez em tablets de entrada"></button></div></section>
          <section><h3>Novos livros</h3><div class="kinds" id="st-bind" role="radiogroup" aria-label="Encadernação para novos livros">${this.kinds(defaultBinding(), '#6b2238')}</div></section>
          <section><div class="line"><span>Armazenamento</span><span class="quiet" id="st-storage"></span></div><div class="meter"><i id="st-bar"></i></div><div class="line" style="margin-top:6px"><span>Backup</span><span style="display:flex"><button type="button" class="ib" id="st-save" aria-label="Salvar tudo em um arquivo" title="Salvar tudo em um arquivo"${app.metas.length ? '' : ' disabled'}>${ICON.keep}</button><button type="button" class="ib" id="st-back" aria-label="Restaurar um backup" title="Restaurar um backup">${ICON.restore}</button></span></div><p class="quiet" id="st-keep" hidden>Adicione o Platus à Tela Inicial para manter seus livros seguros.</p></section>
        </div>
@@ -316,6 +317,12 @@ export class PanelUI {
     through.addEventListener('click', () => {
       app.setStrongThrough(!app.strongThrough);
       through.setAttribute('aria-checked', String(app.strongThrough));
+    });
+    const lite = body.querySelector('#st-lite');
+    lite.addEventListener('click', () => {
+      app.setLiteMode(!app.liteMode);
+      lite.setAttribute('aria-checked', String(app.liteMode));
+      this.toast(app.liteMode ? 'Modo leve ativado' : 'Modo leve desativado', 1600);
     });
     body.querySelector('#st-save').addEventListener('click', () => app.backUp());
     body.querySelector('#st-back').addEventListener('click', () => $('backup-input').click());
