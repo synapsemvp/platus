@@ -658,11 +658,13 @@ export class PanelUI {
   }
 }
 
-const CERT = `<section><div class="card" style="padding:24px 20px;text-align:center;display:flex;flex-direction:column;gap:8px;border:1px solid color-mix(in srgb,currentColor 18%,transparent)">
-  <span class="quiet" style="letter-spacing:.14em;text-transform:uppercase;font-size:11px">Certificado de Autoria</span>
+const CERT = `<section><div class="card" style="padding:20px 18px;text-align:center;display:flex;flex-direction:column;gap:8px;border:1px solid color-mix(in srgb,currentColor 18%,transparent)">
+  <span class="quiet" style="letter-spacing:.14em;text-transform:uppercase;font-size:11px">Certificado de Autoria e Licença</span>
   <strong style="font-family:'Folio Display','Folio Serif',Georgia,serif;font-size:28px;font-weight:400;line-height:1.15">Platus</strong>
-  <p class="quiet" style="margin:4px 0 0;line-height:1.5">Feito por <strong style="color:var(--text)">Marcos</strong></p>
-  <span class="quiet" style="font-size:12px;margin-top:4px">Biblioteca pessoal 3D · 100% offline</span>
+  <p class="quiet" style="margin:2px 0 0;line-height:1.5">Adaptação e modificações (dez/2026): <strong style="color:var(--text)">Marcos</strong></p>
+  <p class="quiet" style="margin:0;font-size:12px;line-height:1.5">Obra derivada do projeto livre <a href="https://github.com/proclus381/folio" target="_blank" rel="noopener">Folio</a><br>Copyright © 2026 proclus381 · Modificações © 2026 Marcos</p>
+  <p class="quiet" style="margin:4px 0 0;font-size:11.5px;line-height:1.5">Software livre: você pode redistribuí-lo e/ou modificá-lo sob a <strong>GNU General Public License v3.0</strong>. Distribuído <strong>SEM NENHUMA GARANTIA</strong>.</p>
+  <span class="quiet" style="font-size:11.5px;margin-top:2px"><a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">Ver licença GPL-3.0</a> · <a href="https://github.com/synapsemvp/platus" target="_blank" rel="noopener">Código-fonte</a></span>
 </div></section>`;
 
 // ------------------------------------------------------------------ how it is done: each with a small drawing

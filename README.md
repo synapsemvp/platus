@@ -49,6 +49,7 @@ npm run dist     # gera o instalador para o seu sistema em desktop/dist/
 
 ## Créditos e licença
 
-- **Personalização e versão em português (Platus):** feito por **synapse**.
-- **Licença:** distribuído sob a licença [GPL-3.0](LICENSE).
-- Inspirado no OpenSource Folio
+- **Origem e autoria original:** o Platus é um software derivado e modificado a partir do projeto livre **[Folio](https://github.com/proclus381/folio)** — `Copyright (C) 2026 proclus381`.
+- **Modificações e versão em português (Platus):** `Copyright (C) 2026 Marcos (synapse)` — modificado a partir de dezembro de 2026 (tradução pt-BR, ajustes de interface, modo página única, modo leve e empacotamento desktop/Android).
+- **Licença:** software livre distribuído integralmente sob a **[GNU General Public License v3.0 (GPL-3.0-only)](LICENSE)**, **sem nenhuma garantia** (veja também **[COPYRIGHT](COPYRIGHT)** para os avisos completos e licenças de componentes de terceiros).
+- **Código-fonte correspondente:** disponível publicamente neste repositório (`https://github.com/synapsemvp/platus`) sob os mesmos termos da GPL-3.0.

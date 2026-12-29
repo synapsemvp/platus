@@ -2,6 +2,7 @@
   "name": "platus-android",
   "version": "1.0.0",
   "private": true,
+  "license": "GPL-3.0-only",
   "description": "Empacotamento Android (Capacitor) para o Platus",
   "scripts": {
     "sync:web": "node sync-web.mjs",

@@ -248,7 +248,18 @@ function makeMenu() {
       type: 'info',
       title: 'Sobre o Platus',
       message: 'Platus',
-      detail: 'Feito por Marcos\nBiblioteca pessoal 3D · 100% offline',
+      detail: [
+        'Biblioteca pessoal 3D · 100% offline',
+        '',
+        'Obra derivada e modificada a partir do Folio (https://github.com/proclus381/folio).',
+        'Copyright © 2026 proclus381',
+        'Modificações © 2026 Marcos (dezembro de 2026)',
+        '',
+        'Este programa é software livre: você pode redistribuí-lo e/ou modificá-lo sob os termos da GNU General Public License, versão 3 (GPL-3.0).',
+        'Distribuído SEM NENHUMA GARANTIA; consulte LICENSE.txt e COPYRIGHT.txt na pasta do aplicativo ou https://www.gnu.org/licenses/gpl-3.0.html.',
+        '',
+        'Código-fonte do Platus: https://github.com/synapsemvp/platus',
+      ].join('\n'),
       buttons: ['OK'],
     });
   return Menu.buildFromTemplate([

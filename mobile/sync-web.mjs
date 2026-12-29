@@ -9,6 +9,8 @@ const outDir = path.join(mobileDir, 'www');
 const items = [
   'index.html',
   'manifest.webmanifest',
+  'LICENSE',
+  'COPYRIGHT',
   'assets',
   'css',
   'fonts',

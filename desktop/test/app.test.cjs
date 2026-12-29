@@ -126,6 +126,8 @@ test('Platus UI: pt-BR, certificado, dobrar livro e remover livro', { timeout: 1
   assert.equal(cert.hidden, false);
   assert.match(cert.text, /Certificado de Autoria/);
   assert.match(cert.text, /Marcos/);
+  assert.match(cert.text, /proclus381/);
+  assert.match(cert.text, /GNU General Public License v3\.0/);
 
   // Botão visível "Remover livro" no painel Sobre este livro
   const removeBtn = await app.page.evaluate(() => {

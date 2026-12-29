@@ -1,6 +1,6 @@
 appId: io.github.marcos.platus
 productName: Platus
-copyright: Copyright © Marcos
+copyright: Copyright © 2026 proclus381; modificações © 2026 Marcos (GPL-3.0)
 directories:
   output: dist
   buildResources: build
