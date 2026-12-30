@@ -60,7 +60,6 @@ export class LivroDic {
       this.sobras = [];
       this.deitadas = [this.folha(), this.folha()]; // a de cima à direita, e à esquerda
     }
-    this.model.lite = app.liteMode;
     const chave = `${dele.aspect}`;
     if (chave !== this.chave) {
       this.chave = chave;
@@ -204,7 +203,7 @@ export class LivroDic {
   /** Procura outra letra: as folhas passam, e a página que se via vai com a primeira. */
   procurar(letra, n = 6, antes = null) {
     this.alvo = letra;
-    if (calmo() || this.app.liteMode) {
+    if (calmo()) {
       this.letra = letra;
       if (this.deitar()) this.iluminar(true);
       return;

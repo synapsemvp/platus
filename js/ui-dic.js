@@ -319,8 +319,7 @@ export class DicUI {
 
   /** Nitidez: os pontos que um cm da página ocupa na tela, com folga. */
   get porCmDic() {
-    const max = this.app.liteMode ? 88 : 130;
-    return Math.min(max, Math.max(60, this.livroDic.porCm * Math.min(2.5, window.devicePixelRatio || 1) * 1.2));
+    return Math.min(130, Math.max(60, this.livroDic.porCm * Math.min(2.5, window.devicePixelRatio || 1) * 1.2));
   }
 
   /** As palavras do livro que se lê, em ordem: o que há nas outras páginas do dicionário. */
