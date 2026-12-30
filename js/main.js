@@ -160,8 +160,12 @@ class App {
   }
 
   // ================================================================= renderer & scene
+  get lowMem() {
+    return (navigator.deviceMemory || 4) <= 2;
+  }
+
   get targetPixelRatio() {
-    return Math.min(window.devicePixelRatio || 1, this.isTouch ? 1.25 : 2);
+    return Math.min(window.devicePixelRatio || 1, this.isTouch && this.lowMem ? 1.5 : 2);
   }
 
   initRenderer() {
@@ -185,7 +189,7 @@ class App {
     r.setClearColor(0x000000, 0);
     r.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer = r;
-    this.maxAniso = Math.min(this.isTouch ? 2 : 8, r.capabilities.getMaxAnisotropy());
+    this.maxAniso = Math.min(this.isTouch && this.lowMem ? 4 : 8, r.capabilities.getMaxAnisotropy());
     this.canvas.addEventListener('webglcontextlost', (e) => e.preventDefault()); // (it comes back)
     this.canvas.addEventListener('webglcontextrestored', () => this.repaint());
   }
