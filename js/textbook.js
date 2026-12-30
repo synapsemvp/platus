@@ -209,9 +209,11 @@ export async function carry(from, to) {
   };
   const spread = meta.spread != null && meta.spread !== startOf(meta) ? Math.min(go(meta.spread), leavesOf(to.pages)) : null;
   const flagNames = {};
+  const flagLooks = {};
   const flags = (meta.bookmarks || []).map((s) => {
     const n = go(s);
     if ((meta.flagNames || {})[s]) flagNames[n] = meta.flagNames[s];
+    if ((meta.flagLooks || {})[s]) flagLooks[n] = meta.flagLooks[s];
     return n;
   });
   let marks = null;
@@ -223,7 +225,7 @@ export async function carry(from, to) {
       before.destroy();
     }
   }
-  return { spread, bookmarks: [...new Set(flags)].sort((a, b) => a - b), flagNames, at: kept, marks };
+  return { spread, bookmarks: [...new Set(flags)].sort((a, b) => a - b), flagNames, flagLooks, at: kept, marks };
 }
 
 /** Are two of them set alike, so that a page of one is that page of the other? */
@@ -264,6 +266,8 @@ export async function resetBook(meta, choice, { ready = null, step = null } = {}
   meta.bookmarks = gone.bookmarks;
   if (Object.keys(gone.flagNames).length) meta.flagNames = gone.flagNames;
   else delete meta.flagNames;
+  if (Object.keys(gone.flagLooks).length) meta.flagLooks = gone.flagLooks;
+  else delete meta.flagLooks;
   for (const k of ['side', 'near', 'back', 'nums', 'own', 'from']) delete meta[k];
   if (labels) meta.nums = { v: NUMS, labels };
   meta.size = pdf.size;

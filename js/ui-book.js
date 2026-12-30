@@ -1,8 +1,10 @@
 // An open book's own panel: a search through its words, its contents, small pictures of its pages, and your notes in it.
 // And two small things over the page: the finds to step through, and what can be done with words picked up.
+import { retrato } from './adesivos.js';
 import { ICON, nameIt } from './icons.js';
 import { clamp } from './anim.js';
 import { MARKER_COLORS, drawStroke, inkSettings } from './ink.js';
+import { flagsOf } from './markers.js';
 import * as store from './store.js';
 import { firstInside, pageOf } from './leaves.js';
 import { notesOn } from './textmarks.js';
@@ -28,6 +30,20 @@ export class BookUI {
         return r.dye(MARKER_COLORS[(i + 1) % MARKER_COLORS.length]);
       }
       if (b.dataset.mark) return r.markPicked(b.dataset.mark);
+      if (b.dataset.act === 'dic') {
+        if (r.lit) {
+          const text = r.litText();
+          const page = r.lit.page;
+          r.dropPicked();
+          if (text) this.openDicionario(text, page, 0, text.length);
+          return;
+        }
+        const P = r.picked;
+        const text = r.pickedText();
+        r.dropPicked();
+        if (P && text) this.openDicionario(text, P.page, P.a, P.b);
+        return;
+      }
       const text = r.pickedText();
       if (b.dataset.act === 'find') {
         r.dropPicked();
@@ -290,8 +306,9 @@ export class BookUI {
       for (const o of outline) if (o.page && (meta.rtl ? o.page >= p : o.page <= p + 1)) t = o.title;
       return t;
     };
+    const flagMap = new Map(flagsOf(meta).map((f) => [f.spread, f]));
     const rows = [];
-    for (const s of meta.bookmarks || []) rows.push({ page: pageOf(r.d.from, meta.pages, s), flag: s });
+    for (const s of meta.bookmarks || []) rows.push({ page: pageOf(r.d.from, meta.pages, s), flag: s, look: flagMap.get(s) });
     for (const page of ink.pagesWithMarks()) for (const g of notesOn(ink.marks.get(page), ink.aspect)) rows.push({ page, ...g });
     rows.sort((a, b) => (meta.rtl ? b.page - a.page : a.page - b.page) || (a.flag != null ? -1 : a.y ?? 0) - (b.flag != null ? -1 : b.y ?? 0));
     if (!rows.length) {
@@ -302,7 +319,7 @@ export class BookUI {
       <ul class="rows notes">${rows
         .map((x, i) =>
           x.flag != null
-            ? `<li class="flag"><i></i><input data-flag="${x.flag}" value="${esc((meta.flagNames || {})[x.flag] || '')}" placeholder="${esc(chapter(x.page) || 'Marcador')}" aria-label="Nome do marcador" autocomplete="off" enterkeyhint="done"><button type="button" class="n" data-page="${x.page}" aria-label="Ir para a página ${esc(r.pageName(x.page))}">${esc(r.pageName(x.page))}</button></li>`
+            ? `<li class="flag"><img src="${x.look ? retrato(x.look.forma, x.look.cor, 48) : ''}" alt=""><input data-flag="${x.flag}" value="${esc((meta.flagNames || {})[x.flag] || '')}" placeholder="${esc(chapter(x.page) || 'Marcador')}" aria-label="Nome do marcador" autocomplete="off" enterkeyhint="done"><button type="button" class="n" data-page="${x.page}" aria-label="Ir para a página ${esc(r.pageName(x.page))}">${esc(r.pageName(x.page))}</button></li>`
             : `<li><button type="button" data-page="${x.page}" data-note="${i}"${x.color ? ` style="--c:rgb(${x.color.join(',')})"` : ''}>${x.color ? '<span class="w lit"></span>' : '<canvas></canvas>'}<span class="n">${esc(r.pageName(x.page))}</span></button></li>`,
         )
         .join('')}</ul>`;
@@ -357,7 +374,7 @@ export class BookUI {
     // words: to copy, to highlight, to look for. A highlight: to copy, in another colour, to the bin; in the margin beside it
     const { lit } = this.app.reader;
     el.classList.toggle('beside', !!lit);
-    for (const b of el.children) b.hidden = b.dataset.act !== 'copy' && !!lit !== !!b.dataset.dye;
+    for (const b of el.children) b.hidden = b.dataset.act !== 'copy' && b.dataset.act !== 'dic' && !!lit !== !!b.dataset.dye;
     if (lit) el.querySelector('[data-dye="next"] .dot').style.background = lit.dye.ui;
     for (const b of el.querySelectorAll('[data-mark]')) {
       const c = inkSettings.markerColor(b.dataset.mark);

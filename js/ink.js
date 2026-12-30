@@ -205,6 +205,7 @@ export class InkLayer {
     this.layers = new Map(); // page → { canvas, ctx, base, bctx, tex, dirty, baseDirty }; base: the marks without the one being written
     this.fine = new Set(); // the pages drawn finer
     this.finds = new Map(); // page → what a search found there: [{ x0, x1, y0, y1, on }] (words.js)
+    this.realces = new Map(); // page → palavra consultada no dicionário: [{ x0, x1, y0, y1, cor }]
     this.over = null; // what is picked up, or about to be highlighted: { page, wash: [boxes], ends, strokes, box }
     this.beside = null; // … and on the page beside it, where a highlight goes on there
     this.undoStack = [];
@@ -233,7 +234,7 @@ export class InkLayer {
   texture(page) {
     const strokes = this.marks.get(page);
     const live = this.live && this.live.page === page;
-    if ((!strokes || !strokes.length) && !live && !this.finds.has(page) && !this.overOn(page)) {
+    if ((!strokes || !strokes.length) && !live && !this.finds.has(page) && !this.realces.has(page) && !this.overOn(page)) {
       const l = this.layers.get(page);
       if (l) {
         l.tex.dispose();
@@ -413,6 +414,7 @@ export class InkLayer {
     const all = (x) => {
       x.clearRect(0, 0, W, H);
       drawFinds(x, this.finds.get(page), W, H);
+      drawRealces(x, this.realces.get(page), W, H);
       for (const s of this.marks.get(page) || []) drawStroke(x, s, W, H);
     };
     if (l.base) {
@@ -448,6 +450,13 @@ export class InkLayer {
     const say = (f) => (f ? f.map((b) => `${b.x0.toFixed(4)},${b.y0.toFixed(4)},${b.on ? 1 : 0}`).join('|') : '');
     this.finds = finds;
     for (const page of new Set([...was.keys(), ...finds.keys()])) if (say(was.get(page)) !== say(finds.get(page))) this.invalidate(page);
+  }
+
+  setRealces(realces) {
+    const was = this.realces;
+    const say = (f) => (f ? f.map((b) => `${b.x0.toFixed(4)},${b.x1.toFixed(4)},${b.y0.toFixed(4)},${b.cor}`).join('|') : '');
+    this.realces = realces;
+    for (const page of new Set([...was.keys(), ...realces.keys()])) if (say(was.get(page)) !== say(realces.get(page))) this.invalidate(page);
   }
 
   /** What lies over a page's marks for now: { page, wash, ends, strokes }, or null. Only where it changed is redrawn. */
@@ -784,6 +793,18 @@ function drawFinds(ctx, finds, W, H) {
     ctx.fillStyle = f.on ? FOUND : FIND;
     ctx.beginPath();
     ctx.roundRect(f.x0 * W - 0.12 * h, f.y0 * H - 0.03 * h, (f.x1 - f.x0) * W + 0.24 * h, h * 1.06, 0.2 * h);
+    ctx.fill();
+  }
+}
+
+const COR_REALCE = { dic: 'rgba(150, 40, 48, 0.24)' };
+function drawRealces(ctx, list, W, H) {
+  if (!list) return;
+  for (const f of list) {
+    const [x, y, w, h] = [f.x0 * W, f.y0 * H, (f.x1 - f.x0) * W, (f.y1 - f.y0) * H];
+    ctx.fillStyle = COR_REALCE[f.cor] || COR_REALCE.dic;
+    ctx.beginPath();
+    ctx.roundRect(x - 0.12 * h, y - 0.03 * h, w + 0.24 * h, h * 1.06, 0.2 * h);
     ctx.fill();
   }
 }

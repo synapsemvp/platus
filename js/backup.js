@@ -150,7 +150,7 @@ async function join(mine, was, marks, theirs) {
     try {
       const gone = await carry({ meta: was, marks, blob: theirs.pdf, map: readMap(await theirs.map.text()) }, { doc, map: own.map, rtl: !!mine.rtl, pages: mine.pages });
       marks = gone.marks || new Map();
-      was = { ...was, spread: gone.spread ?? mine.spread, bookmarks: gone.bookmarks, flagNames: gone.flagNames };
+      was = { ...was, spread: gone.spread ?? mine.spread, bookmarks: gone.bookmarks, flagNames: gone.flagNames, flagLooks: gone.flagLooks };
     } finally {
       doc.destroy();
     }
@@ -162,6 +162,8 @@ async function join(mine, was, marks, theirs) {
   mine.bookmarks = [...flags].sort((a, b) => a - b);
   const names = { ...(was.flagNames || {}), ...(mine.flagNames || {}) };
   if (Object.keys(names).length) mine.flagNames = names;
+  const looks = { ...(was.flagLooks || {}), ...(mine.flagLooks || {}) };
+  if (Object.keys(looks).length) mine.flagLooks = looks;
   if (!mine.own && was.own) mine.own = was.own;
   if ((was.openedAt || 0) > (mine.openedAt || 0)) {
     mine.spread = was.spread;

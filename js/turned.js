@@ -13,7 +13,7 @@ export function turnAround(meta, marks = new Map()) {
     return (meta.rtl ? right || left : left || right) || 1;
   };
   const here = meta.side != null ? 2 * (meta.spread || 0) + from - 1 + meta.side : at(meta.spread || 0);
-  const flags = (meta.bookmarks || []).map((s) => [other(at(s)), (meta.flagNames || {})[s]]);
+  const flags = (meta.bookmarks || []).map((s) => [other(at(s)), (meta.flagNames || {})[s], (meta.flagLooks || {})[s]]);
   if (meta.outline) meta.outline = meta.outline.map((o) => (o.page ? { ...o, page: other(o.page) } : o));
   if (meta.turned) {
     delete meta.turned;
@@ -33,6 +33,16 @@ export function turnAround(meta, marks = new Map()) {
   const names = flags.filter(([, name]) => name).map(([n, name]) => [place(n), name]);
   if (names.length) meta.flagNames = Object.fromEntries(names);
   else delete meta.flagNames;
+  const looks = flags
+    .filter(([, , look]) => look)
+    .map(([n, , look]) => {
+      const flipped = { ...look };
+      if (flipped.e) delete flipped.e;
+      else flipped.e = 1;
+      return [place(n), flipped];
+    });
+  if (looks.length) meta.flagLooks = Object.fromEntries(looks);
+  else delete meta.flagLooks;
   // (the spine is at the other side of every page now: to be measured again; the spot you were close to: gone)
   delete meta.inner;
   delete meta.near;

@@ -1,5 +1,6 @@
 // The panel: every book, one book, one of your shelves, the settings. What a book is made of is shown as swatches of the
 // real thing and as this very book's covers and spines.
+import { retrato } from './adesivos.js';
 import { ICON, nameIt } from './icons.js';
 import { sectionsOf } from './arrange.js';
 import { fromOf, pageOf, readTo } from './leaves.js';
@@ -299,6 +300,7 @@ export class PanelUI {
          <section><h3>Papel</h3><div id="pe-lib"></div></section>
          <section><div class="line"><span>Desgaste com a leitura</span><button type="button" class="switch" id="st-wear" role="switch" aria-checked="${app.livingWear}" aria-label="Os livros se desgastam conforme você lê"></button></div>
          <div class="line"><span>Transparência forte</span><button type="button" class="switch" id="st-through" role="switch" aria-checked="${app.strongThrough}" aria-label="A impressão do verso aparece com mais força"></button></div>
+         <div class="line"><span>Barra de progresso</span><button type="button" class="switch" id="st-progress" role="switch" aria-checked="${app.showProgress}" aria-label="Mostra uma pequena barra com a porcentagem lida durante a leitura"></button></div>
          <div class="line"><span>Modo leve</span><button type="button" class="switch" id="st-lite" role="switch" aria-checked="${app.liteMode}" aria-label="Reduz efeitos 3D e resolução para maior fluidez em tablets de entrada"></button></div></section>
          <section><h3>Novos livros</h3><div class="kinds" id="st-bind" role="radiogroup" aria-label="Encadernação para novos livros">${this.kinds(defaultBinding(), '#6b2238')}</div></section>
          <section><div class="line"><span>Armazenamento</span><span class="quiet" id="st-storage"></span></div><div class="meter"><i id="st-bar"></i></div><div class="line" style="margin-top:6px"><span>Backup</span><span style="display:flex"><button type="button" class="ib" id="st-save" aria-label="Salvar tudo em um arquivo" title="Salvar tudo em um arquivo"${app.metas.length ? '' : ' disabled'}>${ICON.keep}</button><button type="button" class="ib" id="st-back" aria-label="Restaurar um backup" title="Restaurar um backup">${ICON.restore}</button></span></div><p class="quiet" id="st-keep" hidden>Adicione o Platus à Tela Inicial para manter seus livros seguros.</p></section>
@@ -317,6 +319,11 @@ export class PanelUI {
     through.addEventListener('click', () => {
       app.setStrongThrough(!app.strongThrough);
       through.setAttribute('aria-checked', String(app.strongThrough));
+    });
+    const progress = body.querySelector('#st-progress');
+    progress.addEventListener('click', () => {
+      app.setShowProgress(!app.showProgress);
+      progress.setAttribute('aria-checked', String(app.showProgress));
     });
     const lite = body.querySelector('#st-lite');
     lite.addEventListener('click', () => {
@@ -429,7 +436,7 @@ export class PanelUI {
        <div style="margin-top:12px">${binRow('remove-top', 'Remover o livro', 'Remover com suas anotações', 'Remover livro')}</div>
        <div class="seg" role="tablist" style="margin-top:22px"${reading ? ' hidden' : ''}><button type="button" role="tab" data-tab="reading" aria-label="Sumário e marcações" title="Sumário e marcações">${ICON.index}</button><button type="button" role="tab" data-tab="book" aria-label="O livro em si" title="O livro em si">${ICON.book}</button></div>
        <div data-pane="reading">
-         <section id="d-flags"${flags.length ? '' : ' hidden'}><div class="chips">${flags.map((f) => `<button type="button" class="strip" data-page="${f.page}" aria-label="Marcador, página ${esc(f.label)}">${esc(f.name || f.label)}</button>`).join('')}</div></section>
+         <section id="d-flags"${flags.length ? '' : ' hidden'}><div class="chips">${flags.map((f) => `<button type="button" class="strip" data-page="${f.page}" aria-label="Marcador, página ${esc(f.label)}"><img src="${retrato(f.forma, f.cor, 48)}" alt="">${esc(f.name || f.label)}</button>`).join('')}</div></section>
          <section id="d-marks" hidden></section>
          ${outline.length ? `<section><ul class="rows">${outline.map((o, i) => `<li><button type="button" class="d${Math.min(3, o.depth)}${i === here ? ' here' : ''}" data-page="${o.page || ''}"><span>${esc(o.title)}</span><span class="n">${o.page ? esc(nums.name(o.page)) : ''}</span></button></li>`).join('')}</ul></section>` : ''}
        </div>

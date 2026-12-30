@@ -429,8 +429,12 @@ export class Gestures {
       const fl = this.flights.find((f) => f.mode === 'drag');
       const quick = (e.timeStamp || performance.now()) - p.t0 < this.app.tapMs;
       // a tap on the fore-edge turns the page, from where your finger had lifted it
-      if (fl && !fl.caught && moved < 10 && quick && !g.quiet && e.type !== 'pointercancel') this.tapDrag(fl);
-      else this.releaseDrag(e.type === 'pointercancel', p.vx);
+      if (fl && !fl.caught && moved < 10 && quick && !g.quiet && e.type !== 'pointercancel') {
+        if (this.app.ui.dic) {
+          this.releaseDrag(true);
+          this.app.ui.toqueComDicionario(this.hitPage(p.x0, p.y0));
+        } else this.tapDrag(fl);
+      } else this.releaseDrag(e.type === 'pointercancel', p.vx);
       this.gesture = null;
       return;
     }
@@ -462,6 +466,11 @@ export class Gestures {
       return;
     }
     this.app.clearPeek();
+    if (this.app.ui.dic) {
+      this.app.ui.toqueComDicionario(this.hitPage(x, y));
+      this.lastTap = { t: 0, x: 0, y: 0 };
+      return;
+    }
     if (this.tapLit(x, y)) return;
     const now = at || performance.now();
     if (this.onDesk(x, y)) return type === 'mouse' ? this.app.ui.pokeChrome() : this.app.ui.toggleChrome();
@@ -524,6 +533,11 @@ export class Gestures {
   mouseHover(x, y) {
     const h = this.hover;
     if (this.pickFlag(x, y)) {
+      h.target = 0;
+      this.app.canvas.style.cursor = 'pointer';
+      return;
+    }
+    if (this.app.ui.dic && this.hitPage(x, y)) {
       h.target = 0;
       this.app.canvas.style.cursor = 'pointer';
       return;

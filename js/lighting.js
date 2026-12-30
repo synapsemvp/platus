@@ -20,7 +20,7 @@ import { lightUniforms } from './bookmats.js';
 // ------------------------------------------------------------------ the lights on offer
 // settings: [min, max, default]. Only the candle has a timer; the rest switch on and off.
 export const LIGHTS = {
-  candle: { label: 'Vela', warmth: [1700, 2100, 1900], brightness: [0.6, 1.4, 1], liveliness: [0, 1.5, 1], side: 1, timer: true, off: 'Apagar', ended: 'A vela apagou', out: 'Vela apagada' },
+  candle: { label: 'Vela', warmth: [1700, 2100, 1900], brightness: [0.6, 1.4, 1], liveliness: [0, 1.5, 1], side: -1, timer: true, off: 'Apagar', ended: 'A vela apagou', out: 'Vela apagada' },
   oil: { label: 'Lamparina', warmth: [1800, 2300, 2050], brightness: [0.6, 1.4, 1], liveliness: [0, 1.5, 0.6], side: 1, on: 'Acender lamparina', off: 'Abaixar o pavio' },
   desk: { label: 'Luminária de mesa', warmth: [2400, 3200, 2700], brightness: [0.45, 1.3, 1], liveliness: null, side: 1, on: 'Ligar', off: 'Desligar' },
   fire: { label: 'Lareira', warmth: [1700, 2300, 1950], brightness: [0.5, 1.4, 1], liveliness: [0, 1.5, 1], side: -1, on: 'Acender o fogo', off: 'Apagar o fogo' },
@@ -238,7 +238,7 @@ export class Lighting {
     if (reason === 'done') this.late = true;
     const pages = Math.max(0, this.pagesRead - this.sittingStart);
     const L = LIGHTS.candle;
-    const pp = `${pages} page${pages === 1 ? '' : 's'}`;
+    const pp = `${pages} página${pages === 1 ? '' : 's'}`;
     const mins = `${Math.max(1, minutes)} min`;
     this.app.ui.toast(`${reason === 'done' ? L.ended : L.out}: ${mins}, ${pp}`, reason === 'done' ? 4200 : 3000);
     this.app.ui.syncLight(this);

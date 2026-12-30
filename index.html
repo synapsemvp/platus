@@ -58,6 +58,7 @@
     <button type="button" id="rb-pages" aria-label="Ir para uma página"><span id="rb-left">1</span><i aria-hidden="true">–</i><span id="rb-right">2</span></button>
     <button type="button" class="ib" id="rb-next" data-i="right" data-n="Próxima página"></button>
     <button type="button" class="ib" id="rb-bookmark" data-i="flag" data-n="Marcador" aria-pressed="false"></button>
+    <button type="button" class="ib" id="rb-cartela" data-i="cartela" data-n="Cartela de marcadores" aria-pressed="false"></button>
     <button type="button" class="ib" id="rb-fold" data-i="single" data-n="Dobrar o livro (uma página)" aria-pressed="false"></button>
   </div>
   <button type="button" class="ib" id="rb-hand" data-i="hand" data-n="Sem ferramenta" aria-pressed="true"></button>
@@ -75,6 +76,7 @@
   </div>
 </nav>
 <button type="button" id="tray-mini" aria-label="Ferramentas"></button>
+<div id="read-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Progresso de leitura" hidden><div><i></i></div><span>0%</span></div>
 
 <div class="pop menu" id="add-menu" role="menu" hidden tabindex="-1">
   <button type="button" role="menuitem" id="add-catalogue"><span data-i="globe"></span>Catálogo</button>
@@ -96,7 +98,6 @@
   <div class="line" id="lp-page"><div id="lp-day"></div><button type="button" class="ib toggle" id="lp-dark" data-i="moon" data-n="Páginas escuras" aria-pressed="false"></button></div>
   <div class="room">
     <div class="swatches" id="lp-wall" role="radiogroup" aria-label="Parede"></div>
-    <div class="swatches s" id="lp-board" role="radiogroup" aria-label="Prateleira"></div>
   </div>
 </div>
 
@@ -112,6 +113,7 @@
   <button type="button" class="ib" data-mark="pink"><i class="dot"></i></button>
   <button type="button" class="ib" data-dye="next" data-n="Outra cor" hidden><i class="dot"></i></button>
   <button type="button" class="ib" data-dye="none" data-i="trash" data-n="Remover destaque" hidden></button>
+  <button type="button" class="ib" data-act="dic" data-i="dic" data-n="Dicionário"></button>
   <button type="button" class="ib" data-act="find" data-i="loupe" data-n="Buscar neste livro"></button>
 </div>
 

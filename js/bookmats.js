@@ -103,6 +103,18 @@ export const lightUniforms = {
 lightUniforms.shadeP0.value = lightUniforms.flameP0.value;
 lightUniforms.shadeP1.value = lightUniforms.flameP1.value;
 
+/** The same for a second open book on the table (dicionario3d.js): it lies elsewhere, so its light is its own. */
+export function ownLight() {
+  const U = {};
+  for (const [k, { value: v }] of Object.entries(lightUniforms)) U[k] = { value: v && v.clone && !v.isTexture ? v.clone() : v };
+  U.dusk = lightUniforms.dusk;
+  U.reach = lightUniforms.reach;
+  U.nightK = lightUniforms.nightK;
+  U.shadeP0.value = U.flameP0.value;
+  U.shadeP1.value = U.flameP1.value;
+  return U;
+}
+
 /** GLSL: how much of flame 1 comes a place's way: past its shade, through its window's pattern. */
 const BEAM_GLSL = /* glsl */ `
 uniform vec4 flameP1;
@@ -997,8 +1009,10 @@ export function makeHollowMaterial(color = '#8d8372') {
  * The table, in the page's own colour (palette.js), in all the light there is: the day the book leaves it, and a lamp's
  * pool. Like the shelf's floor (stage.js) it is laid over the page as a veil: what it darkens, and what it adds.
  */
-export function makeTableMaterial() {
+export function makeTableMaterial({ over = false } = {}) {
   return new THREE.ShaderMaterial({
+    // (over: the table is there already, under another book: only the shadow this one adds)
+    defines: over ? { OVER: 1 } : {},
     ...lit(
       /* glsl */ `
 uniform float strength;
@@ -1054,6 +1068,17 @@ void main() {
   // the table round a lamp's pool goes dark sooner than the pages do: they are what you look at
   vec3 lamps = bothLamps(g0 * flame0 * (g0 / (g0 + 0.5)), g1 * flame1 * mix(g1 / (g1 + 0.5), 0.74, beamOn));
   float soft = shadeOf(vP.xy, -keyDir.xy / keyDir.z * up, 5.5);
+#ifdef OVER
+  float b0 = flameP0.w * max(0.0, d0.z) / (r0 * sqrt(r0));
+  float b1 = flameP1.w * max(0.0, d1.z) / (r1 * sqrt(r1)) * shadeAtLamp(vP) * beamAt(vP);
+  vec3 bare = vec3(0.48, 0.5, 0.526) * domeK + vec3(0.52, 0.5, 0.474) * nearer(vP * 1.5) * keyK
+    + bothLamps(b0 * flame0 * (b0 / (b0 + 0.5)), b1 * flame1 * mix(b1 / (b1 + 0.5), 0.74, beamOn));
+  vec3 left = vec3(0.48, 0.5, 0.526) * gets.x * domeK * (1.0 - 0.16 * soft) + vec3(0.52, 0.5, 0.474) * gets.w * nearer(vP * 1.5) * keyK * (1.0 - 0.42 * soft) + lamps;
+  float keeps = clamp(dot(left, vec3(1.0)) / max(1e-4, dot(bare, vec3(1.0))), 0.0, 1.0);
+  float falls = 1.0 - pow(keeps, 1.0 / 2.2);
+  gl_FragColor = vec4(vec3(0.0), falls + step(0.002, falls) * (folioHash(gl_FragCoord.xy) - 0.5) / 255.0) * strength;
+  return;
+#endif
   // (the window's light is a little warm, the room's a little cool: together the wall's own colour)
   vec3 day = (vec3(0.48, 0.5, 0.526) * gets.x * domeK * (1.0 - 0.16 * soft) + vec3(0.52, 0.5, 0.474) * gets.w * s.x * nearer(vP * 1.5) * keyK * (1.0 - 0.42 * soft)) * ring;
   vec3 want = folioEase(mix(paint * (day + lamps), vec3(0.03, 0.027, 0.023) * lamps, black));
@@ -1117,13 +1142,13 @@ export function edgesPicture(aniso, onLoad) {
 }
 
 /** Materials for the one open book there is (openbook.js); `dressOpenBook` gives them a book's colours. */
-export function openBookMaterials(map) {
+export function openBookMaterials(map, { over = false } = {}) {
   return {
     edge: makeEdgeMaterial({ map, color: PAGE_EDGE }),
     cloth: makeClothMaterial({ color: '#5c1f22' }),
     band: makeBandMaterial({ light: SILK[0], deep: SILK[1] }),
     hollow: makeHollowMaterial(),
-    table: makeTableMaterial(),
+    table: makeTableMaterial({ over }),
   };
 }
 

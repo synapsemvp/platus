@@ -5,8 +5,9 @@
 import * as THREE from 'three';
 import { themePalette } from './textures.js';
 
-/** What a wall can be painted: plaster, black, or the colour of the book you are at (its cloth, deepened). */
+/** What a wall can be painted: plaster, warm dark espresso (nogueira), black, or the colour of the book you are at. */
 export const WALLS = [
+  { key: 'oak', label: 'Carvalho escuro', bg: '#211710', fg: '#f3e8d3' },
   { key: 'light', label: 'Gesso', bg: '#e6e3db', fg: '#1a1917' },
   { key: 'dark', label: 'Preto', bg: '#000000', fg: '#f4f4f0' },
   { key: 'color', label: 'Cor do livro', bg: null },

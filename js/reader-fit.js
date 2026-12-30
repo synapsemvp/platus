@@ -11,6 +11,9 @@ import { DEG, READ_PITCH, _P, _T, _e, _q, _v } from './reader-common.js';
 // shelf is hidden while you read (nothing else to draw: the frames come cheaper), and the bars float over the book
 // and fade while you read (ui.js: chrome).
 const FULL = { side: 12, top: 26, bottom: 14 };
+// Folga vertical quando as barras (#bar e #tray) estão visíveis, evitando sobreposição com o livro aberto.
+const CHROME = { top: 64, bottom: 68 };
+const PROGRESS_BOTTOM = 30;
 
 export class ReaderFit {
   /** The shelf behind the open book: hidden while reading in the full view, back for closing. */
@@ -35,11 +38,20 @@ export class ReaderFit {
     const W = app.width;
     const H = app.height;
     const base = app.cameraBase;
-    const key = `${W}x${H}|${base.x.toFixed(2)},${base.y.toFixed(2)},${base.z.toFixed(2)}|${this.flagsUp}`;
+    // Enquanto o usuário dá zoom ou risca a página, congela a margem do HUD para a página não se mover sob o cursor/caneta.
+    let pad = this._chromePad;
+    if (!pad || (!this.zoomed && !this.drawing)) {
+      const shown = !app.ui?.chromeHidden;
+      pad = this._chromePad = {
+        top: shown ? CHROME.top : FULL.top,
+        bottom: shown ? CHROME.bottom : (app.showProgress ? PROGRESS_BOTTOM : FULL.bottom),
+      };
+    }
+    const key = `${W}x${H}|${base.x.toFixed(2)},${base.y.toFixed(2)},${base.z.toFixed(2)}|${this.flagsUp}|${pad.top},${pad.bottom}`;
     if (this.fitCache && this.fitCache.key === key && this.fitCache.d === d) return this.fitCache.fit;
     const tanH = Math.tan((app.camera.fov * DEG) / 2);
-    const top = FULL.top;
-    const bottom = H - FULL.bottom;
+    const top = pad.top;
+    const bottom = H - pad.bottom;
     const availH = Math.max(100, bottom - top);
     const availW = Math.max(100, W - 2 * FULL.side);
     const openW = 2 * this.halfWidth + 0.3;
@@ -112,7 +124,7 @@ export class ReaderFit {
     const pos = _P.copy(fit.pos).sub(anchor);
     const box = this.bookLocalBox();
     // bookmark flags stand up from the head
-    const head = this.flagsUp ? (FLAG.H - FLAG.STUCK + 0.15) * (d.Hc / 22.6) : 0;
+    const head = this.flagsUp ? (FLAG.H + 0.15) * (d.Hc / 22.6) : 0;
     let left = Infinity;
     let right = -Infinity;
     let top = Infinity;
@@ -173,9 +185,12 @@ export class ReaderFit {
     const w = this.halfWidth;
     const h = d.Hc / 2;
     F.rise = (l) => (l.cone ? 34 : l.rise + 1.5);
+    // (com o dicionário ou a cartela ao lado, fica atrás do meio dos dois)
+    const meio = (this.app.livroDic ? this.app.livroDic.meio : 0) || (this.app.cartela ? this.app.cartela.meio : 0);
     F.foot = (l, side) => {
       const r = l.foot;
-      if (l.cone) return F.at.set(side * 5, h + 2, -d.bt);
+      if (l.cone) return F.at.set(side * 5 + meio, h + 2, -d.bt);
+      if (meio) return F.at.set(side * Math.max(0, w - r - 1.2) + meio, h + r + 0.7, -d.bt);
       if (b.top / cm > 1.5 * r) return F.at.set(side * Math.max(0, w - r - 1.2), h + r + 0.7, -d.bt);
       return F.at.set(side * (w + 0.82 * r), h + 0.68 * r, -d.bt);
     };

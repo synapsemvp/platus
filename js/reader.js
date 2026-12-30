@@ -8,10 +8,13 @@ import { NARC, STATIONS } from './block.js';
 import { BookLight } from './booklight.js';
 import { seedOf } from './years.js';
 import { CloseUp } from './closeup.js';
-import { dressOpenBook, END_OF_SKIN, END_TINT, fitPages, lightUniforms, openBookMaterials, pagesOn } from './bookmats.js';
+import { corNatural, marcadorDeSempre } from './adesivos.js';
+import { dressOpenBook, END_OF_SKIN, END_TINT, fitPages, lightUniforms, openBookMaterials, pagesOn, paperUniforms } from './bookmats.js';
 import { bindingKind, bindingMaps } from './binding.js';
 import { firstInside, leavesOf, moved, onRight, pageOf, pagesAt, spreadOf, startOf } from './leaves.js';
-import { FLAG, flagsOf, makeFlagMesh, flagMatrix, flagScreenBox, pickBox } from './markers.js';
+import { FLAG, corDe, flagsOf, lugarLivre, makeFlagMesh, flagMatrix, flagScreenBox, pickBox } from './markers.js';
+import { estado, materialMarcador } from './papelavulso.js';
+import { boxes } from './text.js';
 import { PageTextures } from './pagetex.js';
 import { Painter } from './painter.js';
 import { applyPaper } from './paper.js';
@@ -295,6 +298,8 @@ export class Reader {
     if (this.follow) this.followEnd();
     this.ink && this.ink.cancel();
     this.closeText();
+    this.app.ui.fecharDicionario?.(true);
+    this.app.ui.fecharCartela?.(true);
     this.tool = null;
     this.drawing = this.gesture = null;
     this.riding = null;
@@ -507,7 +512,15 @@ export class Reader {
       r.position.lerp(P.c.pos, k);
       r.quaternion.slerp(P.c.quat, k);
       r.scale.setScalar(lerp(r.scale.x, P.c.scale, k));
-      if (r.position.distanceToSquared(P.c.pos) > 1e-6 || 1 - Math.abs(r.quaternion.dot(P.c.quat)) > 1e-7) busy = true;
+      const moving =
+        r.position.distanceToSquared(P.c.pos) > 1e-6 ||
+        1 - Math.abs(r.quaternion.dot(P.c.quat)) > 1e-7 ||
+        Math.abs(r.scale.x - P.c.scale) > 1e-4;
+      if (moving) {
+        busy = true;
+        if (this.picked || this.lit) this.app.ui.placePicked();
+        if (this.note) this.placeCaret();
+      }
     }
 
     // zoom & pan
@@ -721,13 +734,24 @@ export class Reader {
 
 
   disposeMarkers() {
-    for (const m of this.flagMeshes.values()) if (m.parent) m.parent.remove(m);
+    for (const m of this.flagMeshes.values()) {
+      if (m.parent) m.parent.remove(m);
+      m.geometry.dispose();
+    }
     this.flagMeshes.clear();
     this.flags = [];
     this.finger = null;
     this.app.ui.setFinger(null);
   }
 
+  /** Material compartilhado dos marcadores e da cartela, seguindo o papel do livro aberto. */
+  papelMarcador() {
+    if (!this.matMarcador) {
+      this.estadoPapel = estado(this.paperRes || this.app.paperFor(this.meta));
+      this.matMarcador = materialMarcador({ ...paperUniforms(this.app.shared.paper), ...this.estadoPapel });
+    }
+    return this.matMarcador;
+  }
 
   /** Marks came in from outside (a backup): show them. */
   async reloadMarks() {
@@ -743,12 +767,13 @@ export class Reader {
     for (const [key, m] of this.flagMeshes)
       if (!keep.has(key + m.userData.flag.tone)) {
         if (m.parent) m.parent.remove(m);
+        m.geometry.dispose();
         this.flagMeshes.delete(key);
       }
     for (const f of flags) {
       let m = this.flagMeshes.get(f.key);
       if (!m) {
-        m = makeFlagMesh(f);
+        m = makeFlagMesh(f, this.papelMarcador());
         m.visible = false;
         this.flagMeshes.set(f.key, m);
       }
@@ -770,8 +795,9 @@ export class Reader {
   leafFlagFrame(leaf, f) {
     const { P } = leaf;
     const n = NARC + 1;
+    const u = f.at ?? f.u;
     let i = 1;
-    while (i < NARC - 1 && STATIONS[i] < f.at) i++;
+    while (i < NARC - 1 && STATIONS[i] < u) i++;
     const top = (NR - 1) * n;
     const at = (k, out) => out.set(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]);
     at(top + i, _P);
@@ -816,7 +842,7 @@ export class Reader {
         const sd = f.k < c ? 1 : 0;
         const n = sd ? (fan ? shape.hL / (d.tp / N) : c) : fan ? shape.hR / (d.tp / N) : N - c;
         const from = sd ? (f.k + 0.5) / Math.max(n, 0.5) : (N - f.k - 0.5) / Math.max(n, 0.5);
-        shape.at(sd, Math.min(from, 1 - 0.05 / Math.max(0.06, shape.side[sd].h)), f.at * d.Wp, at);
+        shape.at(sd, Math.min(from, 1 - 0.05 / Math.max(0.06, shape.side[sd].h)), (f.at ?? f.u) * d.Wp, at);
         _P.set(at.x, d.Hp / 2, at.z);
         _T.set(Math.cos(at.a), 0, Math.sin(at.a));
         _U.set(0, 1, 0);
@@ -825,6 +851,17 @@ export class Reader {
       if (mesh.parent !== this.model.group) this.model.group.add(mesh);
       mesh.visible = true;
       flagMatrix(mesh.matrix, _P, _T, _U, _N, ud.lift, f.front ? 1 : -1);
+      if (ud.voo) {
+        const v = ud.voo;
+        v.t = Math.min(1, v.t + dt / v.dur);
+        const e = v.t * v.t * (3 - 2 * v.t);
+        mesh.matrix.decompose(_P, v.q, v.s);
+        v.p.lerpVectors(v.p0, _P, e);
+        v.p.z += 3.2 * Math.sin(Math.PI * e) * (1 - 0.4 * e);
+        mesh.matrix.compose(v.p, v.q.slerpQuaternions(v.q0, v.q.clone(), e), v.s.lerpVectors(v.s0, v.s, e));
+        if (v.t >= 1) ud.voo = null;
+        busy = true;
+      }
       mesh.matrixWorldNeedsUpdate = true;
     }
     return busy;
@@ -846,7 +883,7 @@ export class Reader {
       const m = this.flagMeshes.get(f.key);
       if (!m.visible || !m.parent) continue;
       m.updateWorldMatrix(true, false);
-      items.push({ flag: f, box: flagScreenBox(m.matrixWorld, this.app.camera, this.app.width, this.app.height) });
+      items.push({ flag: f, box: flagScreenBox(m.matrixWorld, this.app.camera, this.app.width, this.app.height, 0, f) });
     }
     return items;
   }
@@ -857,7 +894,7 @@ export class Reader {
     const m = this.flagMeshes && this.flagMeshes.get(key);
     if (!m || !m.visible || !m.parent) return null;
     m.updateWorldMatrix(true, false);
-    return flagScreenBox(m.matrixWorld, this.app.camera, this.app.width, this.app.height);
+    return flagScreenBox(m.matrixWorld, this.app.camera, this.app.width, this.app.height, 0, m.userData.flag);
   }
 
 
@@ -916,6 +953,8 @@ export class Reader {
     this.paperRes = r;
     this.app.shared.paper.use(r.type); // the type's own fibres, formation and surface
     this.setPress(r.press);
+    if (this.estadoPapel) estado(r, this.estadoPapel);
+    this.app.cartela?.envelhecer();
     applyPaper(this.app.shared.paper.u, r, this.d.Wp, this.d.Hp);
     const { look } = this.meta;
     const { Wp: W, Hp: H, leaves } = this.d;
@@ -1012,11 +1051,29 @@ export class Reader {
       }
     }
     this.side = this.sideOf(this.s, this.side);
+    const l = 2 * this.s + this.d.from - 1;
+    if (this.palavra && this.palavra.page !== l && this.palavra.page !== l + 1) this.app.ui.fecharDicionario?.();
+    this.pintar();
     this.prefetchSpread(this.s, 1);
     this.evictPages();
     this.updateBar();
     clearTimeout(this._saveT);
     this._saveT = setTimeout(() => this.saveSpread(), 600);
+  }
+
+  /** Atualiza o realce da palavra consultada no dicionário sobre as páginas abertas. */
+  pintar() {
+    if (!this.active || !this.ink || !this.text) return;
+    const out = new Map();
+    const s = this.fan ? this.fan.s1 : this.s;
+    const lo = 2 * s + this.d.from - 3;
+    if (this.palavra && this.palavra.page >= lo && this.palavra.page <= lo + 5) {
+      const { page, a, b } = this.palavra;
+      const t = this.text.words(page, () => this.pintar());
+      if (t) out.set(page, boxes(t, a, b).map((x) => ({ x0: x.x0, x1: x.x1, y0: x.y0, y1: x.y1, cor: 'dic' })));
+    }
+    this.ink.setRealces(out);
+    this.app.invalidate();
   }
 
 
@@ -1143,10 +1200,46 @@ export class Reader {
     if (b.has(this.s)) {
       b.delete(this.s);
       if (this.meta.flagNames) delete this.meta.flagNames[this.s];
-    } else b.add(this.s);
+      if (this.meta.flagLooks) delete this.meta.flagLooks[this.s];
+    } else {
+      const { f, c } = marcadorDeSempre();
+      (this.meta.flagLooks ||= {})[this.s] = { f, c: c || corNatural[f] || corDe(this.s), u: lugarLivre(this.meta, this.s) };
+      b.add(this.s);
+    }
     this.meta.bookmarks = [...b].sort((a, c) => a - c);
     store.putBook(this.meta).catch(() => {});
     this.syncFlags();
+    this.updateBar();
+  }
+
+  /** Cola um marcador recortado nas páginas abertas (substituindo o existente, se houver), vindo da cartela se `de` for informado. */
+  colar(look, de = null) {
+    const { meta, s } = this;
+    look.u ??= lugarLivre(meta, s);
+    meta.bookmarks = [...new Set([...(meta.bookmarks || []), s])].sort((a, c) => a - c);
+    (meta.flagLooks ||= {})[s] = look;
+    store.putBook(meta).catch(() => {});
+    const antes = this.flagMeshes.get('b' + s);
+    if (antes) {
+      if (antes.parent) antes.parent.remove(antes);
+      antes.geometry.dispose();
+      this.flagMeshes.delete('b' + s);
+    }
+    this.syncFlags();
+    const m = this.flagMeshes.get('b' + s);
+    if (m && de) {
+      const v = (m.userData.voo = {
+        t: 0,
+        dur: 0.62,
+        p0: new THREE.Vector3(),
+        q0: new THREE.Quaternion(),
+        s0: new THREE.Vector3(),
+        p: new THREE.Vector3(),
+        q: new THREE.Quaternion(),
+        s: new THREE.Vector3(),
+      });
+      de.decompose(v.p0, v.q0, v.s0);
+    }
     this.updateBar();
   }
 

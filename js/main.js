@@ -26,7 +26,7 @@ import { chooseLook, coverPicture, hexToRgb, luminance } from './textures.js';
 import { PaperMaps } from './papermaps.js';
 import { resetBook } from './textbook.js';
 import { fromType, reliefOf, resolvePaper, loadLibraryPaper, saveLibraryPaper, loadLivingWear, saveLivingWear, loadStrongThrough, saveStrongThrough } from './paper.js';
-import { clamp, lerp } from './anim.js';
+import { clamp, easeInOutCubic, lerp } from './anim.js';
 
 const DEG = Math.PI / 180;
 const BIN_DAYS = 30;
@@ -99,21 +99,23 @@ class App {
     this.sort = ORDERS.some((o) => o.key === pref('sort', 'added')) ? pref('sort', 'added') : 'added';
     this.group = GROUPS.some((g) => g.key === pref('group', 'none')) ? pref('group', 'none') : 'none';
     this.reverse = pref('reverse', '0') === '1';
-    this.plank = pref('plank', 'none');
+    this.plank = 'none';
     this.shelves = loadShelves();
     this.marks = new Map();
     this.libraryPaper = loadLibraryPaper(); // the paper of every book that hasn't one of its own
     this.livingWear = loadLivingWear(); // books wear as you read them (an option in Settings)
     this.strongThrough = loadStrongThrough(); // the other side's print shows more than it would (another)
     this.liteMode = pref('lite', '0') === '1'; // reduced 3D effects & resolution for entry-level tablets
+    this.showProgress = pref('progress', '0') === '1'; // optional small reading progress bar with percentage
     this.handledCache = new WeakMap();
-    this.theme = WALLS.some((w) => w.key === pref('theme', 'light')) ? pref('theme', 'light') : 'light';
+    this.theme = WALLS.some((w) => w.key === pref('theme', 'oak')) ? pref('theme', 'oak') : 'oak';
     this.dirty = 3;
     this.lastT = performance.now() / 1000;
     this.pending = null;
     this.clock = 0; // app time in seconds (scaled), drives every animation
     this.timeScale = 1; // debugging: < 1 for slow motion
     this.tapMs = 450; // longest press that still counts as a tap
+    this.desvio = { x: 0, y: 0, de: [0, 0], para: [0, 0], t: 1, dur: 0.62 };
   }
 
   async init() {
@@ -143,6 +145,14 @@ class App {
     this.bindInput();
     await this.loadLibrary();
     this.lighting.restore(); // the room light left on last time
+    // Primeiro arranque no estúdio escuro: acende a vela à esquerda (clima do livro iluminado à mesa)
+    try {
+      if (!this.lighting.room && this.theme === 'oak' && !localStorage.getItem('folio.light.v1')) {
+        this.lighting.lightCandle(25);
+      }
+    } catch {
+      /* armazenamento indisponível */
+    }
     this.emptyBin();
     this.ui.syncLight(this.lighting);
     store.persist();
@@ -494,10 +504,10 @@ class App {
 
   /** Change how the books stand: { group, order, reverse, plank }. The books glide to their new places. */
   async setArrangement(patch) {
-    if (patch.plank) {
-      this.plank = patch.plank;
-      setPref('plank', this.plank);
-      this.shelf.setPlank(this.plank, this.theme === 'dark');
+    if (patch.plank !== undefined) {
+      this.plank = 'none';
+      setPref('plank', 'none');
+      this.shelf.setPlank('none', this.theme === 'dark');
     }
     if (patch.group) {
       this.group = patch.group;
@@ -585,6 +595,13 @@ class App {
       if (this.reader.model) this.reader.model.lite = this.liteMode;
       this.reader.computeTexHeight();
     }
+    this.invalidate();
+  }
+
+  setShowProgress(on) {
+    this.showProgress = !!on;
+    setPref('progress', this.showProgress ? '1' : '0');
+    this.ui?.syncProgress();
     this.invalidate();
   }
 
@@ -1468,6 +1485,8 @@ class App {
   }
 
   onPointerDown(e) {
+    if (this.ui.dic && this.ui.dicPointerDown(e)) return;
+    if (this.ui.cartelaAberta && this.ui.cartelaPointerDown(e)) return;
     if (this.reader.isOpen && this.ui.chromeHidden && (e.clientY < 70 || e.clientY > this.height - 90) && !this.reader.hitBook(e.clientX, e.clientY) && !this.reader.pickFlag(e.clientX, e.clientY)) {
       this.ui.pokeChrome(); // a touch at the top or bottom edge brings the bars back (but a page's corner is there to be taken hold of)
       this.woke = true; // (it only shows them: the button that is there now isn't meant by it)
@@ -1545,6 +1564,8 @@ class App {
         this.invalidate();
       }
     }
+    if (this.ui.dic && e.pointerType === 'mouse' && !e.buttons && e.target === this.canvas && this.ui.dicHover(e)) return;
+    if (this.ui.cartelaAberta && this.ui.cartelaHover(e)) return;
     if (this.reader.isOpen) {
       this.reader.pointerMove(e);
       return;
@@ -1669,6 +1690,7 @@ class App {
 
   onWheel(e) {
     e.preventDefault();
+    if (this.ui.dic && this.ui.dicWheel(e)) return;
     if (this.reader.isOpen) {
       this.reader.wheel(e);
       return;
@@ -1784,13 +1806,42 @@ class App {
     this.invalidate();
   }
 
-  /** The camera follows zoom and pan while you read. True if it moved. */
+  /** Projeta um ponto do livro aberto (cm) em coordenadas da tela sem o desvio atual. */
+  naTela(x, y, z) {
+    const { reader } = this;
+    const { pos, quat, scale } = reader.readPose({ pos: new THREE.Vector3(), quat: new THREE.Quaternion(), scale: 1 }, reader.zoomTarget);
+    const p = new THREE.Vector3(x, y, z).sub(reader.d.center).multiplyScalar(scale).applyQuaternion(quat).add(pos);
+    const cam = (this.camFixa ||= new THREE.PerspectiveCamera());
+    cam.fov = this.camera.fov;
+    cam.aspect = this.width / this.height;
+    cam.zoom = reader.zoomTarget;
+    cam.position.copy(this.cameraBase);
+    cam.position.x += reader.panTarget.x;
+    cam.position.y += reader.panTarget.y;
+    cam.updateMatrixWorld();
+    cam.updateProjectionMatrix();
+    p.project(cam);
+    return [((p.x + 1) / 2) * this.width, ((1 - p.y) / 2) * this.height];
+  }
+
+  /** Desloca a vista do livro aberto em (x, y) px para abrir espaço ao dicionário ou à cartela. */
+  desviar(x, y, ja = false) {
+    const D = this.desvio;
+    if (ja) Object.assign(D, { x, y });
+    if (D.para[0] === x && D.para[1] === y && !ja) return;
+    Object.assign(D, { de: [D.x, D.y], para: [x, y], t: ja ? 1 : 0, dur: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.01 : 0.72 });
+    this.invalidate();
+  }
+
+  /** The camera follows zoom, pan and side shift while you read. True if it moved. */
   aim() {
     const cam = this.camera;
+    const D = this.desvio;
     const { isOpen, zoom, pan } = this.reader;
     const z = isOpen ? zoom : 1;
-    const x = this.cameraBase.x + (isOpen ? pan.x : 0);
-    const y = this.cameraBase.y + (isOpen ? pan.y : 0);
+    const wpp = isOpen && (D.x || D.y) ? this.reader.worldPerPx(z) : 0;
+    const x = this.cameraBase.x + (isOpen ? pan.x - D.x * wpp : 0);
+    const y = this.cameraBase.y + (isOpen ? pan.y + D.y * wpp : 0);
     if (cam.zoom === z && cam.position.x === x && cam.position.y === y) return false;
     cam.zoom = z;
     cam.position.set(x, y, this.cameraBase.z);
@@ -1816,7 +1867,18 @@ class App {
     let busy = false;
     if (this.shelf.update(dt)) busy = true;
     if (this.reader.update(dt, this.clock)) busy = true;
+    if (this.livroDic && this.livroDic.update(dt)) busy = true;
+    if (this.cartela && this.cartela.update(dt)) busy = true;
     if (this.magnifier.enabled && this.magnifier.update(dt)) busy = true;
+    const D = this.desvio;
+    if (D.t < 1) {
+      D.t = Math.min(1, D.t + dt / D.dur);
+      const k = easeInOutCubic(D.t);
+      D.x = D.de[0] + (D.para[0] - D.de[0]) * k;
+      D.y = D.de[1] + (D.para[1] - D.de[1]) * k;
+      busy = true;
+      if (this.reader.picked || this.reader.lit) this.ui.placePicked();
+    }
     const lightFps = this.lighting.update(dt);
     if (this.palette.update(dt, this.lighting.evening)) busy = true;
     if (this.lighting.candleLit && t - (this.lightUiT || 0) > 0.5) {
@@ -1860,6 +1922,7 @@ class App {
     this.lighting.beforeRender(this.renderer);
     this.lamps.update();
     this.reader.beforeRender(this.renderer, cam);
+    if (this.livroDic) this.livroDic.beforeRender(this.renderer, cam);
     this.stage.render(this.renderer, cam);
     // The page's background is drawn here too, so that every pixel leaves this canvas finished. (A clear canvas over the
     // page would have to ask the browser to add light to it, and not every browser does: some cut it off.)

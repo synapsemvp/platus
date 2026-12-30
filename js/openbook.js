@@ -154,8 +154,9 @@ const RING_LIT = [...Array(4).keys()].flatMap((k) => [0, 3, 6, 9, 13, 18, 23, 26
 
 export class OpenBook {
   /** mats: { edge, cloth, band, hollow, table } (bookmats.js). One of these serves every book you open (`use`). */
-  constructor(mats) {
+  constructor(mats, U = lightUniforms) {
     this.mats = mats;
+    this.U = U; // the light its materials read
     this.group = new THREE.Group();
     this.group.name = 'open book';
     this.field = new LightField();
@@ -290,7 +291,7 @@ export class OpenBook {
     this.glow = glow;
     this.pockets.setRig(rig);
     this.shade.setRig(rig);
-    const u = lightUniforms;
+    const u = this.U;
     u.tE.value = this.field.texE;
     u.tK.value = this.field.texK;
     u.tV.value = this.field.texV;
@@ -414,11 +415,12 @@ export class OpenBook {
       this.shade.render(renderer, [], this.rest, this.level);
       return;
     }
-    lightUniforms.shadeLevel.value = this.level;
-    const { domeK, keyK } = lightUniforms;
+    const { U } = this;
+    U.shadeLevel.value = this.level;
+    const { domeK, keyK } = U;
     this.pockets.domeK = domeK.value.toArray();
     this.pockets.keyK = keyK.value.y;
-    lightUniforms.alone.value = sheets.length > 1 ? 0 : 1;
+    U.alone.value = sheets.length > 1 ? 0 : 1;
     this.pockets.update(sheets, this.shape, this.tops, this.glow);
     this.shade.render(renderer, sheets, this.rest, this.level);
   }

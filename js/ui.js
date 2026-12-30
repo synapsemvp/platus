@@ -2,9 +2,11 @@
 // panel with every book, one book, a shelf or the settings (ui-panel.js), an open book's search, contents and notes
 // (ui-book.js), how a book made from a text is set (ui-type.js). Its pictures: ui-pictures.js.
 
+import { CORES } from './adesivos.js';
 import { ICON, setIcon, nameIt } from './icons.js';
 import { clamp } from './anim.js';
-import { pageOf } from './leaves.js';
+import { pageOf, readTo } from './leaves.js';
+import { flagsOf } from './markers.js';
 import { $, esc, fill, typing } from './ui-common.js';
 import { RoomUI } from './ui-room.js';
 import { ShelfUI } from './ui-shelf.js';
@@ -13,6 +15,9 @@ import { PanelUI } from './ui-panel.js';
 import { BookUI } from './ui-book.js';
 import { TypeUI } from './ui-type.js';
 import { CatalogueUI } from './ui-catalogue.js';
+import { DicUI } from './ui-dic.js';
+import { CartelaUI } from './ui-cartela.js';
+import { papelDosMenus } from './papelui.js';
 
 // what opens from a button, and that button
 const POPS = { 'add-menu': 'add-btn', 'arrange-pop': 'sort-btn', 'light-pop': 'light-btn', goto: 'rb-pages', 'ink-pop': null };
@@ -26,12 +31,15 @@ export class UI {
     this.panelMode = null;
     this.popped = null; // the popover that is open: { id, by }
     for (const el of document.querySelectorAll('[data-i]')) setIcon(el, el.dataset.i, el.dataset.n);
+    papelDosMenus();
     this.bind();
     this.initShelf();
     this.initRoom();
     this.initInk();
     this.initPanel();
     this.initBook();
+    this.initDic();
+    this.initCartela();
   }
 
   bind() {
@@ -41,6 +49,7 @@ export class UI {
     on('rb-prev', () => r().prev());
     on('rb-next', () => r().next());
     on('rb-bookmark', () => r().toggleBookmark());
+    on('rb-cartela', () => this.alternarCartela());
     on('rb-fold', () => r().toggleFold());
     on('rb-back', () => r().returnToFinger());
     // no tool: to turn and move the pages
@@ -180,6 +189,8 @@ export class UI {
   /** Esc: close the last thing opened. True if there was one. */
   escape() {
     if (this.closePopovers()) return true;
+    if (this.fecharCartela()) return true;
+    if (this.fecharDicionario()) return true;
     if (!this.panelMode) return false;
     this.closePanel();
     return true;
@@ -223,13 +234,16 @@ export class UI {
     this.closePopovers();
     $('tray').hidden = !on;
     this.syncName();
+    this.syncProgress();
     this.lasting = on; // (a book just opened: the bars wait for the first page you turn)
     this.pokeChrome();
   }
 
   setChrome(shown) {
+    const prev = this.chromeHidden;
     if (shown) delete this.body.dataset.chrome;
     else this.body.dataset.chrome = 'hidden';
+    if (prev !== this.chromeHidden) this.app.invalidate();
   }
 
   get chromeHidden() {
@@ -291,7 +305,28 @@ export class UI {
     const wide = meta ? `${2 * String(meta.pages).length + 3.4}ch` : '';
     if ($('rb-pages').style.minWidth !== wide) $('rb-pages').style.minWidth = wide;
     this.syncTools(s.tool);
+    this.syncCartela?.();
+    this.syncProgress();
     if (this.popped && this.popped.id === 'goto') this.syncGoto();
+  }
+
+  syncProgress() {
+    const el = $('read-progress');
+    if (!el) return;
+    const r = this.app.reader;
+    const on = !!(this.app.showProgress && this.reading && r && r.meta);
+    el.hidden = !on;
+    if (!on) return;
+    const pages = Math.max(1, r.meta.pages || 1);
+    let pct;
+    if (r.s >= r.d.leaves && !r.meta.rtl) pct = 100;
+    else if (r.s === 0 && r.meta.rtl) pct = 100;
+    else if (r.solo && !r.meta.rtl) pct = Math.min(100, Math.round((100 * r.pageHere()) / pages));
+    else pct = Math.min(100, Math.round((100 * readTo({ ...r.meta, spread: r.s })) / pages));
+    el.querySelector('i').style.width = `${pct}%`;
+    el.querySelector('span').textContent = `${pct}%`;
+    el.setAttribute('aria-valuenow', String(pct));
+    el.setAttribute('aria-label', `Progresso de leitura: ${pct}%`);
   }
 
   /** After a jump: `page` is where you were reading, to go back to (null: you are there). */
@@ -335,9 +370,15 @@ export class UI {
     fill($('goto-range'));
     $('goto-of').textContent = `/ ${name(this.app.reader.meta.rtl ? s.first : s.pages)}`;
     if (document.activeElement !== $('goto-own')) $('goto-own').value = /^\(/.test(name(at)) ? '' : name(at);
-    const flags = (this.app.reader.meta && this.app.reader.meta.bookmarks) || [];
+    const meta = this.app.reader.meta;
+    const flags = meta ? flagsOf(meta) : [];
     const { from } = this.app.reader.d;
-    $('goto-flags').innerHTML = flags.map((k) => `<i style="left:${((100 * (pageOf(from, s.pages, k) - s.first)) / Math.max(1, s.pages - s.first)).toFixed(2)}%"></i>`).join('');
+    $('goto-flags').innerHTML = flags
+      .map((f) => {
+        const hex = (CORES[f.cor] && CORES[f.cor].hex) || 'var(--flag)';
+        return `<i style="left:${((100 * (pageOf(from, s.pages, f.spread) - s.first)) / Math.max(1, s.pages - s.first)).toFixed(2)}%;background:${hex}"></i>`;
+      })
+      .join('');
   }
 
   // ------------------------------------------------------------------ a raised flag's label
@@ -436,7 +477,7 @@ export class UI {
   }
 }
 
-for (const part of [ShelfUI, RoomUI, InkUI, PanelUI, BookUI, TypeUI, CatalogueUI]) {
+for (const part of [ShelfUI, RoomUI, InkUI, PanelUI, BookUI, TypeUI, CatalogueUI, DicUI, CartelaUI]) {
   const props = Object.getOwnPropertyDescriptors(part.prototype);
   delete props.constructor;
   Object.defineProperties(UI.prototype, props);

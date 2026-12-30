@@ -1,79 +1,404 @@
-// The interface's icons: 24 × 24, drawn in currentColor with one round-ended line, at the weight iPad's own symbols have
-// beside text of this size. They stand only where the sign is one everybody knows; anything else is a picture of the
-// thing itself (ui-pictures.js) or a word. Every button keeps its name for VoiceOver, and a mouse's tooltip.
+// Ícones 3D artesanais do Platus: miniaturas sombreadas em latão, couro, papel creme, madeira, vidro e seda,
+// integradas ao universo físico da mesa de leitura sem custo extra de WebGL (nítidas em qualquer DPI e no modo leve).
 
-const svg = (d) =>
-  `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-const dot = (x, y, r = 1.15) => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`;
-const BOOK = 'M12 20c-2.3-1.4-5-1.7-8.2-1.2v-8.6c3.2-.5 5.9-.2 8.2 1.2 2.3-1.4 5-1.7 8.2-1.2v8.6C17 18.3 14.3 18.6 12 20zM12 11.4V20';
+const svg = (d, vb = '0 0 32 32') =>
+  `<svg class="ico3d" viewBox="${vb}" aria-hidden="true" fill="none">${d}</svg>`;
+
+const DEFS = {
+  brass: '<linearGradient id="p-br" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2d68d"/><stop offset=".45" stop-color="#cc9b46"/><stop offset="1" stop-color="#8b6220"/></linearGradient>',
+  paper: '<linearGradient id="p-pa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset=".7" stop-color="#f1e4c6"/><stop offset="1" stop-color="#d5bf90"/></linearGradient>',
+  wood: '<linearGradient id="p-wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9824e"/><stop offset="1" stop-color="#6e4522"/></linearGradient>',
+  leatherRed: '<linearGradient id="p-lr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b84a40"/><stop offset=".55" stop-color="#8e2c26"/><stop offset="1" stop-color="#5c1915"/></linearGradient>',
+  leatherBlue: '<linearGradient id="p-lb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4e719c"/><stop offset=".55" stop-color="#2f4f77"/><stop offset="1" stop-color="#1d324d"/></linearGradient>',
+  leatherGreen: '<linearGradient id="p-lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a7560"/><stop offset=".55" stop-color="#2d5141"/><stop offset="1" stop-color="#1c352a"/></linearGradient>',
+  glass: '<radialGradient id="p-gl" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".45" stop-color="#d6e9ec" stop-opacity=".85"/><stop offset="1" stop-color="#8ab0ba" stop-opacity=".9"/></radialGradient>',
+  ink: '<linearGradient id="p-ik" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f3d2b"/><stop offset="1" stop-color="#261b12"/></linearGradient>',
+  silk: '<linearGradient id="p-sk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9e2524"/><stop offset=".28" stop-color="#dc4a42"/><stop offset=".72" stop-color="#c4342e"/><stop offset="1" stop-color="#7c1918"/></linearGradient>',
+  pewter: '<linearGradient id="p-pw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3e6e8"/><stop offset=".5" stop-color="#9ea6ad"/><stop offset="1" stop-color="#5d646b"/></linearGradient>',
+};
+const defs = (...k) => `<defs>${k.map((n) => DEFS[n]).join('')}</defs>`;
+const sh = (cx, cy, rx, ry = 1.6, o = 0.22) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#1a1108" opacity="${o}"/>`;
+const st = 'stroke="#3a2818" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"';
+
+// Miniatura de livro 3D para compor estante e catálogo
+const miniBook = (x, y, w, h, fill, band = '#e8c874') =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.1" fill="${fill}" ${st}/>` +
+  `<rect x="${x + 0.9}" y="${y + 3}" width="${w - 1.8}" height="1.4" rx=".4" fill="${band}" opacity=".9"/>` +
+  `<rect x="${x + 0.9}" y="${y + h - 4.4}" width="${w - 1.8}" height="1.4" rx=".4" fill="${band}" opacity=".9"/>` +
+  `<line x1="${x + 1.4}" y1="${y + 5.6}" x2="${x + 1.4}" y2="${y + h - 5.6}" stroke="#fff" stroke-width=".9" opacity=".32" stroke-linecap="round"/>`;
 
 export const ICON = {
-  // the library
-  index: svg(`<path d="M9.2 6.4h11M9.2 12h11M9.2 17.6h11"/>${dot(4.8, 6.4)}${dot(4.8, 12)}${dot(4.8, 17.6)}`),
-  arrange: svg('<path d="M8 19.2V5M4.2 8.8 8 5l3.8 3.8M16 4.8V19M12.2 15.2 16 19l3.8-3.8"/>'),
-  plus: svg('<path d="M12 4.8v14.4M4.8 12h14.4"/>'),
-  file: svg('<path d="M6.3 3.6h7.4L18 7.9v12.5H6.3zM13.5 3.8V8.2h4.3"/>'),
-  folder: svg('<path d="M3.4 18.8V5.6h6.1l2 2.5h9.1v10.7z"/>'),
-  info: svg(`<circle cx="12" cy="12" r="8.6"/><path d="M12 11.2v5.2"/>${dot(12, 7.9, 1.1)}`),
-  lamp: svg('<path d="M8.7 4h6.6l3.3 7.4H5.4zM12 11.4v8.4M8 19.9h8M15.4 11.6v2.9"/>'),
-  settings: svg('<path d="M9.73 5.38L10.08 3.00L13.92 3.00L14.27 5.38L15.08 5.71L17.01 4.28L19.72 6.99L18.29 8.92L18.62 9.73L21.00 10.08L21.00 13.92L18.62 14.27L18.29 15.08L19.72 17.01L17.01 19.72L15.08 18.29L14.27 18.62L13.92 21.00L10.08 21.00L9.73 18.62L8.92 18.29L6.99 19.72L4.28 17.01L5.71 15.08L5.38 14.27L3.00 13.92L3.00 10.08L5.38 9.73L5.71 8.92L4.28 6.99L6.99 4.28L8.92 5.71z"/><circle cx="12" cy="12" r="3.1"/>'),
-  help: svg(`<circle cx="12" cy="12" r="8.6"/><path d="M9.5 9.6a2.6 2.6 0 1 1 3.8 2.4c-.9.5-1.3 1-1.3 1.8"/>${dot(12, 16.7, 1.05)}`),
-  // to act
-  close: svg('<path d="M6.4 6.4l11.2 11.2M17.6 6.4 6.4 17.6"/>'),
-  fetch: svg('<path d="M12 4.6v10.6M7.4 10.8l4.6 4.6 4.6-4.6M5 19.4h14"/>'),
-  globe: svg('<circle cx="12" cy="12" r="8.2"/><path d="M3.8 12h16.4M12 3.8c2.4 2.3 3.6 5 3.6 8.2s-1.2 5.9-3.6 8.2c-2.4-2.3-3.6-5-3.6-8.2s1.2-5.9 3.6-8.2z"/>'),
-  check: svg('<path d="M4.8 12.6l4.7 4.7L19.4 7"/>'),
-  trash: svg('<path d="M4.4 6.8h15.2M9.3 6.6V4.4h5.4v2.2M6.4 7l.9 12.8h9.4L17.6 7M10.2 10.6v5.6M13.8 10.6v5.6"/>'),
-  select: svg('<circle cx="12" cy="12" r="8.6"/><path d="M8.2 12.4l2.6 2.6 5-5.5"/>'),
-  all: svg('<path d="M4 8.6h11.4V20H4zM8.4 8.4V4H20v11.4h-4.4M6.9 14.4l2.1 2.1 3.7-4.1"/>'),
-  picture: svg('<path d="M12.6 5H5.4A1.6 1.6 0 0 0 3.8 6.6v11a1.6 1.6 0 0 0 1.6 1.6h12.2a1.6 1.6 0 0 0 1.6-1.6v-6.2M4 16.4l4.4-4.3 4.2 4.2 2.2-2.1 4.2 4M18.6 3v6.4M15.4 6.2h6.4"/>'),
-  share: svg('<path d="M12 14.6V3.4M8.2 7 12 3.2 15.8 7M8.4 10.4H5.8v10h12.4v-10h-2.6"/>'),
-  up: svg('<path d="M12 18.8V5.6M6.2 11.2 12 5.4l5.8 5.8"/>'),
-  down: svg('<path d="M12 5.2v13.2M6.2 12.8l5.8 5.8 5.8-5.8"/>'),
-  reset: svg('<path d="M4.6 4.8v4.9h4.9M5 9.6a7.6 7.6 0 1 1-.5 4.6"/>'),
-  clock: svg('<circle cx="12" cy="12" r="8.6"/><path d="M12 7.2V12l3.2 2"/>'),
-  // a book
-  left: svg('<path d="M14.8 4.8 7.6 12l7.2 7.2"/>'),
-  right: svg('<path d="M9.2 4.8l7.2 7.2-7.2 7.2"/>'),
-  hand: svg('<path d="M8 13V6.3a1.4 1.4 0 0 1 2.8 0v4.9M10.8 10.8V4.9a1.4 1.4 0 0 1 2.8 0v5.9M13.6 11V5.9a1.4 1.4 0 0 1 2.8 0v5.9M16.4 11.8V8.5a1.4 1.4 0 0 1 2.8 0v5.7c0 3.7-2.4 6.3-6 6.3-2.8 0-4.4-1.1-5.8-3.3L4.5 12.7c-.9-1.5.9-2.8 2.1-1.6L8 12.8"/>'),
-  flag: svg('<path d="M7 3.8h10v16.4l-5-4.1-5 4.1z"/>'),
-  book: svg('<path d="M6 19V5.6a2 2 0 0 1 2-2h10.4v13.6H7.9A1.9 1.9 0 0 0 6 19zm0 0a1.6 1.6 0 0 0 1.7 1.5h10.7v-3.3"/>'),
-  open: svg(`<path d="M12 18.6c-2.3-1.4-5-1.7-8.2-1.2V6.8c3.2-.5 5.9-.2 8.2 1.2 2.3-1.4 5-1.7 8.2-1.2v10.6c-3.2-.5-5.9-.2-8.2 1.2zM12 8v10.6"/>`),
-  single: svg('<rect x="5.5" y="3.6" width="13" height="16.8" rx="1.6"/><path d="M8.8 8.2h6.4M8.8 11.8h6.4M8.8 15.4h4.2"/>'),
-  loupe: svg('<circle cx="10.4" cy="10.4" r="6.2"/><path d="M15 15l5.2 5.2"/>'),
-  // (a lens over a letter, not the loupe that stands for a search)
-  glass: svg('<circle cx="11" cy="10.6" r="7.3"/><path d="M16.4 15.9l4.2 4.4M8.2 13.7l2.8-6.6 2.8 6.6M9.1 11.7h3.8"/>'),
-  copy: svg('<rect x="8.6" y="8.4" width="11.2" height="12" rx="1.8"/><path d="M5.8 15.6H5.2A1.4 1.4 0 0 1 3.8 14.2V5a1.4 1.4 0 0 1 1.4-1.4h8.6A1.4 1.4 0 0 1 15.2 5v.6"/>'),
-  pages: svg('<path d="M4.4 4.2h6v7h-6zM13.6 4.2h6v7h-6zM4.4 13.6h6v6.6h-6zM13.6 13.6h6v6.6h-6z"/>'),
-  shelf: svg('<path d="M3.6 19.6h16.8M5.4 19.4V6.2h3.4v13.2M8.8 19.4V4.4h3.8v15M13.9 19.1l-.1-.4 3.4-12 3 .9-3.4 12"/>'),
-  redo: svg('<path d="M15.6 4.8l4 4.1-4 4.1M19.2 8.9H9.8a5.2 5.2 0 0 0 0 10.4h3.4"/>'),
-  undo: svg('<path d="M8.4 4.8 4.4 8.9l4 4.1M4.8 8.9h9.4a5.2 5.2 0 0 1 0 10.4h-3.4"/>'),
-  mark: svg('<path d="M4.4 19.6l1.1-4.3L16 4.8l3.2 3.2L8.7 18.5zM13.8 7l3.2 3.2"/>'),
-  keep: svg('<path d="M12 3.6v11M8.2 11 12 14.8 15.8 11M4.6 14.8v4.6h14.8v-4.6"/>'),
-  restore: svg('<path d="M4.9 9.6a7.6 7.6 0 1 1-.4 4.2M4.4 5.2v4.6H9M12.2 8.2v4.3l2.9 1.7"/>'),
-  moon: svg('<path d="M19.4 14.2A8 8 0 0 1 9.8 4.6a8 8 0 1 0 9.6 9.6z"/>'),
-  lines: svg('<path d="M4 6.2h16M4 18h16"/><path d="M4.6 12.1h11.6" stroke-width="5" opacity=".45"/><path d="M4 12.1h16"/>'),
-  type: svg('<path d="M2.8 18.4 7.9 5.4l5.1 13M4.6 14h6.6"/><circle cx="17.3" cy="15.2" r="3.2"/><path d="M20.5 11.8v6.6"/>'),
-  // the ends of a slider
-  small: svg('<path d="M8.4 16.4 12 7.4l3.6 9M9.6 13.4h4.8"/>'),
-  large: svg('<path d="M5 19.6 12 3.6l7 16M7.4 14.2h9.2"/>'),
-  tight: svg('<path d="M4.4 7.2h15.2M4.4 10.4h15.2M4.4 13.6h15.2M4.4 16.8h15.2"/>'),
-  airy: svg('<path d="M4.4 5.4h15.2M4.4 12h15.2M4.4 18.6h15.2"/>'),
-  narrow: svg('<path d="M5 3.6h14v16.8H5z"/><path d="M7.6 7.4h8.8M7.6 10.6h8.8M7.6 13.8h8.8M7.6 17h8.8" stroke-width="1.3"/>'),
-  broad: svg('<path d="M5 3.6h14v16.8H5z"/><path d="M9.6 9.2h4.8M9.6 12h4.8M9.6 14.8h4.8" stroke-width="1.3"/>'),
-  dim: svg(`<circle cx="12" cy="12" r="3"/>${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => dot(+(12 + 6.4 * Math.cos((i * Math.PI) / 4)).toFixed(2), +(12 + 6.4 * Math.sin((i * Math.PI) / 4)).toFixed(2), 0.85)).join('')}`),
-  bright: svg('<circle cx="12" cy="12" r="4.1"/><path d="M18.90 12.00L21.30 12.00M16.88 16.88L18.58 18.58M12.00 18.90L12.00 21.30M7.12 16.88L5.42 18.58M5.10 12.00L2.70 12.00M7.12 7.12L5.42 5.42M12.00 5.10L12.00 2.70M16.88 7.12L18.58 5.42"/>'),
-  calm: svg('<path d="M4 12h16"/>'),
-  lively: svg('<path d="M3.4 12c1.4-6.4 2.9-6.4 4.3 0s2.9 6.4 4.3 0 2.9-6.4 4.3 0 2.9 6.4 4.3 0"/>'),
-  press: svg('<path d="M2.8 13.4c4.6-5.2 8.4-7.6 18.4-4.6-6.4.6-10.6 7.4-18.4 4.6z" fill="currentColor"/>'),
-  steady: svg('<path d="M3 12c.9-4.4 1.9-4.4 2.8 0s1.9 4.2 2.8 0 1.6-2.6 2.5-1.2c.7 1.1 1.4 1.2 2.5 1.2H21"/>'),
-  lampLeft: svg(`<path d="${BOOK}"/>${dot(5.6, 4.9, 2.1)}`),
-  lampRight: svg(`<path d="${BOOK}"/>${dot(18.4, 4.9, 2.1)}`),
-  chisel: svg('<path d="M6.2 17.5 13.6 6.5h4.2L10.4 17.5z" fill="currentColor"/>'),
-  round: svg('<circle cx="12" cy="12" r="5" fill="currentColor"/>'),
+  // ── Navegação & biblioteca ───────────────────────────────────────
+  left: svg(
+    `${defs('brass')}${sh(16, 26.8, 6.2, 1.3, 0.16)}` +
+      `<path d="M19.8 6.8 10.6 16l9.2 9.2" stroke="#3a2818" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M19.8 6.8 10.6 16l9.2 9.2" stroke="url(#p-br)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M19.2 7.5 11.4 15.3" stroke="#fff7d8" stroke-width=".9" stroke-linecap="round" opacity=".75"/>`,
+  ),
+  right: svg(
+    `${defs('brass')}${sh(16, 26.8, 6.2, 1.3, 0.16)}` +
+      `<path d="M12.2 6.8 21.4 16l-9.2 9.2" stroke="#3a2818" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M12.2 6.8 21.4 16l-9.2 9.2" stroke="url(#p-br)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M12.8 7.5 20.6 15.3" stroke="#fff7d8" stroke-width=".9" stroke-linecap="round" opacity=".75"/>`,
+  ),
+  index: svg(
+    `${defs('paper', 'brass')}${sh(16, 27.6, 10.8, 1.5)}` +
+      `<g transform="rotate(6 16 16)"><rect x="7" y="5.5" width="19" height="20" rx="2" fill="#d9c396" ${st}/></g>` +
+      `<rect x="5" y="5.5" width="20.5" height="21" rx="2" fill="url(#p-pa)" ${st}/>` +
+      `<line x1="5.8" y1="10" x2="24.7" y2="10" stroke="#b53f30" stroke-width="1.4"/>` +
+      `<path d="M12 14h9.5M12 17.8h9.5M12 21.6h7" stroke="#7d6546" stroke-width="1.3" stroke-linecap="round"/>` +
+      `<circle cx="8.8" cy="14" r="1.4" fill="url(#p-br)" stroke="#3a2818" stroke-width=".6"/>` +
+      `<circle cx="8.8" cy="17.8" r="1.4" fill="url(#p-br)" stroke="#3a2818" stroke-width=".6"/>` +
+      `<circle cx="8.8" cy="21.6" r="1.4" fill="url(#p-br)" stroke="#3a2818" stroke-width=".6"/>`,
+  ),
+  arrange: svg(
+    `${defs('brass', 'wood')}${sh(16, 27.8, 10.5, 1.4, 0.18)}` +
+      `<path d="M10.5 24.5V8.5M6.2 12.8l4.3-4.6 4.3 4.6" stroke="#3a2818" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M10.5 24.5V8.5M6.2 12.8l4.3-4.6 4.3 4.6" stroke="url(#p-br)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M21.5 7.5v16M17.2 19.2l4.3 4.6 4.3-4.6" stroke="#3a2818" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M21.5 7.5v16M17.2 19.2l4.3 4.6 4.3-4.6" stroke="url(#p-wd)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ),
+  loupe: svg(
+    `${defs('brass', 'wood', 'glass')}${sh(15.5, 28, 9.2, 1.4, 0.18)}` +
+      `<line x1="19.6" y1="19.6" x2="27.2" y2="27.2" stroke="#3a2818" stroke-width="5.6" stroke-linecap="round"/>` +
+      `<line x1="19.6" y1="19.6" x2="27.2" y2="27.2" stroke="url(#p-wd)" stroke-width="3.6" stroke-linecap="round"/>` +
+      `<circle cx="13.2" cy="13.2" r="9" fill="url(#p-br)" ${st}/>` +
+      `<circle cx="13.2" cy="13.2" r="6.7" fill="url(#p-gl)" stroke="#3a2818" stroke-width=".9"/>` +
+      `<path d="M9.1 12.2c.4-1.9 1.7-3.2 3.6-3.6" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".92"/>`,
+  ),
+  plus: svg(
+    `${defs('brass')}${sh(16, 27.6, 10.2, 1.5)}` +
+      `<circle cx="16" cy="15.5" r="10.6" fill="url(#p-br)" ${st}/>` +
+      `<circle cx="16" cy="15.5" r="8.2" fill="none" stroke="#fff6d6" stroke-width=".9" opacity=".6"/>` +
+      `<path d="M16 10.2v10.6M10.7 15.5h10.6" stroke="#3a2818" stroke-width="3.6" stroke-linecap="round"/>` +
+      `<path d="M16 10.2v10.6M10.7 15.5h10.6" stroke="#fff8e0" stroke-width="1.6" stroke-linecap="round"/>`,
+  ),
+  file: svg(
+    `${defs('paper')}${sh(16, 27.8, 9.5, 1.4)}` +
+      `<g transform="rotate(-7 15 16)"><rect x="7" y="5" width="16" height="22" rx="1.4" fill="#dfcb9f" ${st}/></g>` +
+      `<path d="M9 4.5h11l5 5v18H9z" fill="url(#p-pa)" ${st}/>` +
+      `<path d="M20 4.5v5h5z" fill="#d8c08f" ${st}/>` +
+      `<path d="M11.6 10h5.8M11.6 13.4h10.2M11.6 16.8h10.2M11.6 20.2h10.2M11.6 23.6h6.4" stroke="#856b49" stroke-width="1.1" stroke-linecap="round"/>`,
+  ),
+  folder: svg(
+    `${defs('brass', 'paper')}${sh(16, 27.8, 12.2, 1.5)}` +
+      `<path d="M3.6 9V7.2h8.8l2.2 2.6h13.6v6H3.6z" fill="#b98b3f" ${st}/>` +
+      `<rect x="7.4" y="7.8" width="17" height="10" rx="1" fill="url(#p-pa)" transform="rotate(-3 16 13)" ${st}/>` +
+      `<path d="M2.8 13.2h26.4l-1.8 13.8H4.6z" fill="url(#p-br)" ${st}/>` +
+      `<line x1="4.8" y1="15" x2="27.2" y2="15" stroke="#fff6d4" stroke-width="1.1" opacity=".6" stroke-linecap="round"/>` +
+      `<rect x="11" y="17.8" width="10" height="4.4" rx=".8" fill="#fbf2da" stroke="#3a2818" stroke-width=".8"/>` +
+      `<line x1="12.8" y1="20" x2="19.2" y2="20" stroke="#7d6242" stroke-width="1" stroke-linecap="round"/>`,
+  ),
+  info: svg(
+    `${defs('leatherBlue', 'brass')}${sh(16, 27.6, 10.2, 1.5)}` +
+      `<circle cx="16" cy="15.5" r="10.8" fill="url(#p-br)" ${st}/>` +
+      `<circle cx="16" cy="15.5" r="8.6" fill="url(#p-lb)" stroke="#2a1d11" stroke-width=".9"/>` +
+      `<path d="M10.4 11.4a7 7 0 0 1 6.4-2.8" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity=".35"/>` +
+      `<circle cx="16" cy="10.8" r="1.5" fill="#fff3d2"/>` +
+      `<rect x="14.6" y="14" width="2.8" height="7.4" rx="1.2" fill="#fff3d2"/>`,
+  ),
+  lamp: svg(
+    `${defs('brass', 'wood')}${sh(16, 27.8, 8.8, 1.4)}` +
+      `<path d="M10 26.2h12l-1.6-2.4h-8.8z" fill="url(#p-br)" ${st}/>` +
+      `<rect x="14.8" y="14.6" width="2.4" height="9.4" fill="url(#p-br)" ${st}/>` +
+      `<path d="M11 4.8h10l4.6 10.2H6.4z" fill="url(#p-br)" ${st}/>` +
+      `<path d="M11.6 6.2h8.8l3.5 7.4H8.1z" fill="#f7e7b8" opacity=".45"/>` +
+      `<ellipse cx="16" cy="15" rx="9.2" ry="1.6" fill="#4b3518" opacity=".45"/>` +
+      `<line x1="20.4" y1="15" x2="20.4" y2="19.2" stroke="#3a2818" stroke-width="1.1"/>` +
+      `<circle cx="20.4" cy="19.6" r="1.3" fill="url(#p-br)" stroke="#3a2818" stroke-width=".7"/>`,
+  ),
+  settings: svg(
+    `${defs('brass', 'ink')}${sh(16, 27.8, 10.2, 1.5)}` +
+      `<path d="M16 3.8v23.4M4.3 15.5h23.4M7.7 7.2l16.6 16.6M24.3 7.2 7.7 23.8" stroke="#3a2818" stroke-width="5.6" stroke-linecap="butt"/>` +
+      `<path d="M16 4.4v22.2M4.9 15.5h22.2M8.2 7.7l15.6 15.6M23.8 7.7 8.2 23.3" stroke="url(#p-br)" stroke-width="3.6" stroke-linecap="butt"/>` +
+      `<circle cx="16" cy="15.5" r="8.6" fill="url(#p-br)" ${st}/>` +
+      `<circle cx="16" cy="15.5" r="3.4" fill="url(#p-ik)" stroke="#3a2818" stroke-width=".8"/>` +
+      `<path d="M10.2 13.8a6 6 0 0 1 4.4-4.2" stroke="#fff8db" stroke-width="1.2" stroke-linecap="round" opacity=".7"/>`,
+  ),
+  help: svg(
+    `${defs('brass', 'paper', 'leatherRed')}${sh(16, 27.8, 10.6, 1.5)}` +
+      `<path d="M13.6 5.6a2.4 2.4 0 1 1 4.8 0" stroke="#9b7028" stroke-width="1.8" stroke-linecap="round"/>` +
+      `<circle cx="16" cy="16.4" r="10.8" fill="url(#p-br)" ${st}/>` +
+      `<circle cx="16" cy="16.4" r="8.4" fill="url(#p-pa)" stroke="#3a2818" stroke-width=".9"/>` +
+      `<path d="M16 9.5v1.6M16 21.7v1.6M9.1 16.4h1.6M21.3 16.4h1.6" stroke="#3a2818" stroke-width="1.1" stroke-linecap="round"/>` +
+      `<path d="M19.8 11.2 17.5 18l-3-3z" fill="url(#p-lr)" stroke="#3a2818" stroke-width=".7"/>` +
+      `<path d="M12.2 21.6 14.5 14.8l3 3z" fill="#4f6374" stroke="#3a2818" stroke-width=".7"/>` +
+      `<circle cx="16" cy="16.4" r="1.2" fill="url(#p-br)"/>`,
+  ),
+
+  // ── Ações & leitor ───────────────────────────────────────────────
+  close: svg(
+    `${defs('brass')}${sh(16, 26.8, 7.6, 1.2, 0.14)}` +
+      `<path d="M8.5 8.5l15 15M23.5 8.5l-15 15" stroke="#3a2818" stroke-width="4.8" stroke-linecap="round"/>` +
+      `<path d="M8.5 8.5l15 15M23.5 8.5l-15 15" stroke="url(#p-br)" stroke-width="2.6" stroke-linecap="round"/>`,
+  ),
+  fetch: svg(
+    `${defs('brass', 'wood')}${sh(16, 27.6, 10.6, 1.4)}` +
+      `<rect x="5" y="23.2" width="22" height="3.2" rx="1.2" fill="url(#p-wd)" ${st}/>` +
+      `<path d="M16 4.8v14M10.4 13.6 16 19.6l5.6-6" stroke="#3a2818" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M16 4.8v14M10.4 13.6 16 19.6l5.6-6" stroke="url(#p-br)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ),
+  globe: svg(
+    `${defs('brass', 'glass', 'leatherGreen')}${sh(16, 27.8, 8.8, 1.4)}` +
+      `<path d="M11 26.2h10l-1.6-2h-6.8zM16 24.2v-2.4" fill="url(#p-br)" stroke="#3a2818" stroke-width="1"/>` +
+      `<path d="M11 8.5a10 10 0 0 1 11.5 13.5" stroke="url(#p-br)" stroke-width="2.2" stroke-linecap="round"/>` +
+      `<circle cx="16" cy="14" r="8.4" fill="url(#p-gl)" ${st}/>` +
+      `<path d="M11.6 10.6c2.6-.4 4.2 1.2 4 3.4s1.6 2.8 3.8 1.8c1-.4 2.4.8 1.8 2.8a7.8 7.8 0 0 1-9.6-1.2c-.8-1.4-.4-5 0-6.8z" fill="url(#p-lg)" opacity=".88"/>` +
+      `<path d="M10.8 11.4a6 6 0 0 1 3.6-2.8" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".85"/>`,
+  ),
+  check: svg(
+    `${defs('leatherRed')}` +
+      `<path d="M6.2 17.2c2.2 1.6 4.2 4 5.7 7.1 2.8-7.4 7.3-13.2 14.3-17.6" stroke="#3a2818" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M6.2 17.2c2.2 1.6 4.2 4 5.7 7.1 2.8-7.4 7.3-13.2 14.3-17.6" stroke="url(#p-lr)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ),
+  trash: svg(
+    `${defs('wood', 'paper', 'brass')}${sh(16, 28, 9.6, 1.4)}` +
+      `<circle cx="13.2" cy="8.6" r="3.6" fill="url(#p-pa)" ${st}/>` +
+      `<circle cx="19" cy="9.2" r="2.9" fill="#e5d3a8" ${st}/>` +
+      `<path d="M6.8 11.5h18.4l-2.4 16H9.2z" fill="url(#p-wd)" ${st}/>` +
+      `<path d="M10.6 12l2 15M14.4 12l.6 15M17.6 12l-.6 15M21.4 12l-2 15M7.5 16.5h17M8.3 21.5h15.4" stroke="#4f3218" stroke-width=".9" opacity=".7"/>` +
+      `<rect x="5.6" y="10.2" width="20.8" height="2.6" rx="1" fill="url(#p-br)" ${st}/>`,
+  ),
+  select: svg(
+    `${defs('paper', 'leatherRed')}${sh(16, 27.6, 10, 1.4)}` +
+      `<rect x="6" y="4.5" width="20" height="23" rx="2" fill="url(#p-pa)" ${st}/>` +
+      `<rect x="9" y="9.2" width="3.4" height="3.4" rx=".6" fill="#fffaf0" stroke="#3a2818" stroke-width=".85"/>` +
+      `<rect x="9" y="15" width="3.4" height="3.4" rx=".6" fill="#fffaf0" stroke="#3a2818" stroke-width=".85"/>` +
+      `<rect x="9" y="20.8" width="3.4" height="3.4" rx=".6" fill="#fffaf0" stroke="#3a2818" stroke-width=".85"/>` +
+      `<path d="M15 11h8M15 16.7h8M15 22.5h8" stroke="#856b49" stroke-width="1.2" stroke-linecap="round"/>` +
+      `<path d="M9.1 10.6l1.7 1.7 3.4-4.2M9.1 16.4l1.7 1.7 3.4-4.2" stroke="#a62e24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ),
+  all: svg(
+    `${defs('paper', 'leatherBlue')}${sh(16, 27.8, 10.8, 1.4)}` +
+      `<rect x="10.4" y="4.2" width="15.8" height="18.2" rx="1.6" fill="url(#p-lb)" ${st}/>` +
+      `<rect x="5.8" y="8.8" width="15.8" height="18.2" rx="1.6" fill="url(#p-pa)" ${st}/>` +
+      `<path d="M9.4 18.2l3 3 5.6-6.2" stroke="#a62e24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ),
+  picture: svg(
+    `${defs('brass', 'paper', 'leatherGreen')}${sh(16, 27.6, 11.4, 1.4)}` +
+      `<rect x="4" y="6.5" width="24" height="19.5" rx="2" fill="url(#p-br)" ${st}/>` +
+      `<rect x="6.5" y="9" width="19" height="14.5" rx=".8" fill="#dbe9ec" stroke="#3a2818" stroke-width=".8"/>` +
+      `<circle cx="21" cy="12.8" r="2.1" fill="#f0c869"/>` +
+      `<path d="M6.8 23.2l5.4-6.4 4.2 4.6 3.2-3 5.6 4.8z" fill="url(#p-lg)"/>`,
+  ),
+  share: svg(
+    `${defs('wood', 'brass')}${sh(16, 27.8, 10.4, 1.4)}` +
+      `<path d="M6 15.6v9.8a1.6 1.6 0 0 0 1.6 1.6h16.8a1.6 1.6 0 0 0 1.6-1.6v-9.8" fill="none" stroke="url(#p-wd)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M16 19.6V5.4M10.8 10.4 16 5l5.2 5.4" stroke="#3a2818" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M16 19.6V5.4M10.8 10.4 16 5l5.2 5.4" stroke="url(#p-br)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ),
+  up: svg(
+    `${defs('brass')}` +
+      `<path d="M16 24.5V7.5M9.5 14 16 7.2 22.5 14" stroke="#3a2818" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M16 24.5V7.5M9.5 14 16 7.2 22.5 14" stroke="url(#p-br)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ),
+  down: svg(
+    `${defs('brass')}` +
+      `<path d="M16 7.5v17M9.5 18 16 24.8 22.5 18" stroke="#3a2818" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M16 7.5v17M9.5 18 16 24.8 22.5 18" stroke="url(#p-br)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ),
+  reset: svg(
+    `${defs('brass')}` +
+      `<path d="M7.2 14.2a9.2 9.2 0 1 1 1.6 7.4M6.4 7.4v7h7" stroke="#3a2818" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M7.2 14.2a9.2 9.2 0 1 1 1.6 7.4M6.4 7.4v7h7" stroke="url(#p-br)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ),
+  clock: svg(
+    `${defs('brass', 'paper')}${sh(16, 28, 9.6, 1.4)}` +
+      `<circle cx="16" cy="5" r="2.4" stroke="#9b7028" stroke-width="1.6"/>` +
+      `<rect x="14.2" y="6.8" width="3.6" height="2.6" rx=".6" fill="url(#p-br)" ${st}/>` +
+      `<circle cx="16" cy="18.2" r="9.8" fill="url(#p-br)" ${st}/>` +
+      `<circle cx="16" cy="18.2" r="7.5" fill="url(#p-pa)" stroke="#3a2818" stroke-width=".85"/>` +
+      `<path d="M16 12v1.3M16 23.1v1.3M9.8 18.2h1.3M20.9 18.2h1.3" stroke="#3a2818" stroke-width="1" stroke-linecap="round"/>` +
+      `<path d="M16 14v4.4l3.2 1.9" stroke="#3a2818" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ),
+  hand: svg(
+    `${defs('paper')}${sh(16, 27.8, 9.6, 1.4)}` +
+      `<path d="M10.4 16.5V8.4a1.9 1.9 0 0 1 3.8 0v6.2M14.2 13.6V6.2a1.9 1.9 0 0 1 3.8 0v7.6M18 14.2V7.6a1.9 1.9 0 0 1 3.8 0v8M21.8 15.2v-4a1.8 1.8 0 0 1 3.6 0v7.2c0 4.8-3 8.2-7.8 8.2-3.6 0-5.8-1.4-7.6-4.4l-4-5.2c-1.1-1.9 1.2-3.5 2.7-2l1.7 1.8z" fill="url(#p-pa)" ${st}/>` +
+      `<path d="M13.2 21.8a5.8 5.8 0 0 0 7.6 1.2" stroke="#c3aa82" stroke-width="1" stroke-linecap="round"/>`,
+  ),
+  flag: svg(
+    `${defs('silk', 'brass')}${sh(16, 28, 7.2, 1.3)}` +
+      `<path d="M9.6 3.8h12.8v23.6L16 22.1l-6.4 5.3z" fill="url(#p-sk)" ${st}/>` +
+      `<line x1="11.6" y1="4.4" x2="11.6" y2="23.8" stroke="#f5d98e" stroke-width=".9" opacity=".8"/>` +
+      `<line x1="20.4" y1="4.4" x2="20.4" y2="23.8" stroke="#f5d98e" stroke-width=".9" opacity=".8"/>` +
+      `<path d="M10.4 4.8h11.2" stroke="#fff" stroke-width="1" opacity=".32" stroke-linecap="round"/>`,
+  ),
+  cartela: svg(
+    `${defs('paper', 'silk', 'brass')}${sh(16, 27.8, 10.6, 1.4)}` +
+      `<rect x="5" y="3.8" width="22" height="23.4" rx="2" fill="url(#p-pa)" ${st}/>` +
+      `<rect x="6.8" y="5.6" width="18.4" height="19.8" rx="1" fill="none" stroke="#c9b489" stroke-width=".75"/>` +
+      `<path d="M9.4 4.2h6.8v11.6l-3.4-2.7-3.4 2.7z" fill="url(#p-sk)" stroke="#3a2818" stroke-width=".85"/>` +
+      `<path d="M20.2 19.6c-1.8-1.4-4-2.9-4-4.7a2.1 2.1 0 0 1 3.7-1.2l.3.4.3-.4a2.1 2.1 0 0 1 3.7 1.2c0 1.8-2.2 3.3-4 4.7z" fill="#e0617a" stroke="#3a2818" stroke-width=".8"/>` +
+      `<circle cx="12.8" cy="20.4" r="2.8" fill="url(#p-br)" stroke="#3a2818" stroke-width=".8"/>`,
+  ),
+  dic: svg(
+    `${defs('leatherGreen', 'paper', 'brass')}${sh(16, 27.8, 10.4, 1.5)}` +
+      `<path d="M6.8 5.2h17.8v21.8H8.4A2.5 2.5 0 0 1 6 24.5V6.8a1.6 1.6 0 0 1 .8-1.6z" fill="url(#p-lg)" ${st}/>` +
+      `<path d="M8.5 23.8h16.1v3.2H8.5a1.6 1.6 0 0 1 0-3.2z" fill="url(#p-pa)" stroke="#3a2818" stroke-width=".85"/>` +
+      `<rect x="24.6" y="7.8" width="2.8" height="3.8" rx=".6" fill="#be4235" stroke="#3a2818" stroke-width=".75"/>` +
+      `<rect x="24.6" y="12.6" width="2.8" height="3.8" rx=".6" fill="#d9a642" stroke="#3a2818" stroke-width=".75"/>` +
+      `<rect x="24.6" y="17.4" width="2.8" height="3.8" rx=".6" fill="#446b94" stroke="#3a2818" stroke-width=".75"/>` +
+      `<path d="M11.6 18.8l3.7-9.2 3.7 9.2M12.9 15.8h4.8" stroke="url(#p-br)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ),
+  fora: svg(
+    `${defs('paper', 'brass')}${sh(16, 27.4, 9.8, 1.4)}` +
+      `<rect x="5.4" y="8" width="18.6" height="18.6" rx="2" fill="url(#p-pa)" ${st}/>` +
+      `<path d="M14.4 17.6 25.8 6.2M18.6 6h7.4v7.4" stroke="#3a2818" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M14.4 17.6 25.8 6.2M18.6 6h7.4v7.4" stroke="url(#p-br)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ),
+  book: svg(
+    `${defs('leatherRed', 'paper', 'brass')}${sh(16, 27.8, 9.8, 1.5)}` +
+      `<path d="M7.2 4.6h17.2v21.8H8.8A2.4 2.4 0 0 1 6.4 24V6.2a1.6 1.6 0 0 1 .8-1.6z" fill="url(#p-lr)" ${st}/>` +
+      `<path d="M8.8 23.2h15.6v3.2H8.8a1.6 1.6 0 0 1 0-3.2z" fill="url(#p-pa)" stroke="#3a2818" stroke-width=".85"/>` +
+      `<rect x="10.4" y="8.6" width="10.4" height="6.8" rx=".8" fill="url(#p-pa)" stroke="#3a2818" stroke-width=".75"/>` +
+      `<path d="M12.2 11h6.8M13.2 13.4h4.8" stroke="#7c6343" stroke-width=".9" stroke-linecap="round"/>`,
+  ),
+  open: svg(
+    `${defs('leatherRed', 'paper')}${sh(16, 27.8, 12.2, 1.5)}` +
+      `<rect x="3.4" y="9.2" width="25.2" height="16.2" rx="1.2" fill="url(#p-lr)" ${st}/>` +
+      `<path d="M16 9.4c-2.8-2.3-7-2.6-11-1.6v15c4-1 8.2-.7 11 1.6z" fill="#fbf2dc" ${st}/>` +
+      `<path d="M16 9.4c2.8-2.3 7-2.6 11-1.6v15c-4-1-8.2-.7-11 1.6z" fill="#e9d8b3" ${st}/>` +
+      `<path d="M7.2 11.6c2.2-.4 4.5-.2 6.6.8M7.2 15c2.2-.4 4.5-.2 6.6.8M7.2 18.4c2.2-.4 4.5-.2 6.6.8M18.2 12.4c2.1-1 4.4-1.2 6.6-.8M18.2 15.8c2.1-1 4.4-1.2 6.6-.8" stroke="#8d7655" stroke-width=".9" stroke-linecap="round"/>`,
+  ),
+  single: svg(
+    `${defs('leatherBlue', 'paper')}${sh(16, 27.8, 8.6, 1.4)}` +
+      `<rect x="7.4" y="4.6" width="17.2" height="22.4" rx="1.6" fill="url(#p-lb)" ${st}/>` +
+      `<rect x="9.4" y="6.2" width="13.2" height="19.2" rx=".8" fill="url(#p-pa)" stroke="#3a2818" stroke-width=".8"/>` +
+      `<path d="M11.8 10.6h8.4M11.8 14.2h8.4M11.8 17.8h8.4M11.8 21.4h5.4" stroke="#856b49" stroke-width="1.1" stroke-linecap="round"/>`,
+  ),
+  glass: svg(
+    `${defs('brass', 'wood', 'glass')}${sh(15.5, 28, 9.2, 1.4, 0.18)}` +
+      `<line x1="19.6" y1="19.6" x2="27.2" y2="27.2" stroke="#3a2818" stroke-width="5.6" stroke-linecap="round"/>` +
+      `<line x1="19.6" y1="19.6" x2="27.2" y2="27.2" stroke="url(#p-wd)" stroke-width="3.6" stroke-linecap="round"/>` +
+      `<circle cx="13.2" cy="13.2" r="9" fill="url(#p-br)" ${st}/>` +
+      `<circle cx="13.2" cy="13.2" r="6.8" fill="url(#p-gl)" stroke="#3a2818" stroke-width=".9"/>` +
+      `<path d="M10.4 16.8l2.8-7.4 2.8 7.4M11.3 14.6h3.8" stroke="#3a2818" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M8.8 11.4c.5-1.5 1.5-2.5 3-3" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".88"/>`,
+  ),
+  copy: svg(
+    `${defs('paper', 'leatherBlue')}${sh(16, 27.8, 10.2, 1.4)}` +
+      `<rect x="11" y="4.6" width="15" height="18.6" rx="1.6" fill="url(#p-lb)" transform="rotate(5 18 14)" ${st}/>` +
+      `<rect x="6.4" y="7.8" width="15.2" height="19" rx="1.6" fill="url(#p-pa)" transform="rotate(-3 14 17)" ${st}/>` +
+      `<g transform="rotate(-3 14 17)"><path d="M9.6 12.6h9M9.6 16h9M9.6 19.4h9M9.6 22.8h5.8" stroke="#856b49" stroke-width="1.05" stroke-linecap="round"/></g>`,
+  ),
+  pages: svg(
+    `${defs('paper')}${sh(16, 27.8, 9.8, 1.4)}` +
+      `<rect x="9.4" y="4.6" width="14.6" height="19.6" rx="1.4" fill="#d9c396" transform="rotate(9 16 14)" ${st}/>` +
+      `<rect x="8.4" y="5.6" width="14.6" height="19.6" rx="1.4" fill="#ece0c0" transform="rotate(3 16 15)" ${st}/>` +
+      `<rect x="7.4" y="6.6" width="14.6" height="19.6" rx="1.4" fill="url(#p-pa)" transform="rotate(-4 14 16)" ${st}/>` +
+      `<g transform="rotate(-4 14 16)"><path d="M10 11h9.4M10 14.2h9.4M10 17.4h9.4M10 20.6h6.2" stroke="#856b49" stroke-width="1" stroke-linecap="round"/></g>`,
+  ),
+  shelf: svg(
+    `${defs('wood', 'leatherBlue', 'leatherRed', 'leatherGreen', 'brass')}${sh(16, 28.2, 13.5, 1.4)}` +
+      miniBook(4.2, 7.2, 5, 17.6, 'url(#p-lb)') +
+      miniBook(9.4, 5, 4.8, 19.8, 'url(#p-lr)') +
+      miniBook(14.4, 9, 4.4, 15.8, 'url(#p-br)', '#6d4418') +
+      miniBook(19, 6.4, 4.8, 18.4, 'url(#p-lg)') +
+      miniBook(24, 8.2, 4.2, 16.6, '#6d4a75') +
+      `<rect x="2.2" y="24.6" width="27.6" height="3.2" rx=".8" fill="url(#p-wd)" ${st}/>` +
+      `<line x1="3.4" y1="25.6" x2="28.6" y2="25.6" stroke="#fff" stroke-width=".8" opacity=".28"/>`,
+  ),
+  redo: svg(
+    `${defs('brass')}` +
+      `<path d="M20.2 7.2l5 5.2-5 5.2M24.8 12.4H13.2a6.4 6.4 0 0 0 0 12.8h4.2" stroke="#3a2818" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M20.2 7.2l5 5.2-5 5.2M24.8 12.4H13.2a6.4 6.4 0 0 0 0 12.8h4.2" stroke="url(#p-br)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ),
+  undo: svg(
+    `${defs('brass')}` +
+      `<path d="M11.8 7.2l-5 5.2 5 5.2M7.2 12.4h11.6a6.4 6.4 0 0 1 0 12.8h-4.2" stroke="#3a2818" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M11.8 7.2l-5 5.2 5 5.2M7.2 12.4h11.6a6.4 6.4 0 0 1 0 12.8h-4.2" stroke="url(#p-br)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ),
+  mark: svg(
+    `${defs('brass', 'paper', 'silk')}${sh(16, 28, 10, 1.3, 0.16)}` +
+      `<g transform="rotate(44 16 15)">` +
+      `<rect x="13.2" y="3.8" width="5.6" height="17" rx=".8" fill="url(#p-br)" ${st}/>` +
+      `<rect x="13.2" y="1.8" width="5.6" height="3.8" rx=".8" fill="url(#p-sk)" ${st}/>` +
+      `<rect x="13.2" y="5.2" width="5.6" height="1.6" fill="#e5e8ea" stroke="#3a2818" stroke-width=".6"/>` +
+      `<path d="M13.2 20.8h5.6L16 27.4z" fill="url(#p-pa)" ${st}/>` +
+      `<path d="M15 24.8h2L16 27.4z" fill="#2b1e12"/></g>`,
+  ),
+  keep: svg(
+    `${defs('wood', 'brass')}${sh(16, 27.8, 11.4, 1.4)}` +
+      `<path d="M5.2 16.4c0-3.8 1.5-5.4 3.4-5.4h14.8c1.9 0 3.4 1.6 3.4 5.4z" fill="#b3763d" ${st}/>` +
+      `<rect x="5.2" y="16.4" width="21.6" height="10.4" rx="1" fill="url(#p-wd)" ${st}/>` +
+      `<rect x="8.6" y="16.4" width="2.2" height="10.4" fill="url(#p-br)" ${st}/>` +
+      `<rect x="21.2" y="16.4" width="2.2" height="10.4" fill="url(#p-br)" ${st}/>` +
+      `<rect x="14.2" y="15.4" width="3.6" height="4.8" rx=".6" fill="url(#p-br)" ${st}/>` +
+      `<path d="M16 2.8v6.2M13.2 6.4 16 9.2l2.8-2.8" stroke="#a3301f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ),
+  restore: svg(
+    `${defs('wood', 'brass', 'paper')}${sh(16, 27.8, 11.4, 1.4)}` +
+      `<path d="M7.2 10h17.6l2 6.4H5.2z" fill="#5e391b" ${st}/>` +
+      `<rect x="10.6" y="9.8" width="10.8" height="7.4" rx=".8" fill="url(#p-pa)" transform="rotate(-4 16 13)" ${st}/>` +
+      `<rect x="5.2" y="16.4" width="21.6" height="10.4" rx="1" fill="url(#p-wd)" ${st}/>` +
+      `<rect x="14.2" y="15.4" width="3.6" height="4.8" rx=".6" fill="url(#p-br)" ${st}/>` +
+      `<path d="M16 9.2V2.8M13.2 5.4 16 2.6l2.8 2.8" stroke="#a3301f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ),
+  moon: svg(
+    `${defs('leatherBlue', 'brass')}${sh(16, 27.8, 9.6, 1.4)}` +
+      `<rect x="6" y="4.5" width="20" height="23" rx="2" fill="url(#p-lb)" ${st}/>` +
+      `<path d="M19.8 19.6a6.4 6.4 0 1 1-4.6-9.8 5.2 5.2 0 0 0 4.6 9.8z" fill="url(#p-br)" stroke="#3a2818" stroke-width=".75"/>` +
+      `<path d="M21.4 9.6v2.2M20.3 10.7h2.2" stroke="#f7dfa0" stroke-width="1" stroke-linecap="round"/>`,
+  ),
+  lines: svg(
+    `${defs('paper', 'brass')}` +
+      `<rect x="5" y="6" width="22" height="20" rx="2" fill="url(#p-pa)" ${st}/>` +
+      `<rect x="7.8" y="13.2" width="13.6" height="5.4" rx="1" fill="#f3c548" opacity=".68"/>` +
+      `<path d="M7.8 10h16.4M7.8 16h16.4M7.8 22h12.4" stroke="#6c563a" stroke-width="1.3" stroke-linecap="round"/>`,
+  ),
+  type: svg(
+    `${defs('pewter', 'ink')}${sh(16, 27.8, 9.6, 1.4)}` +
+      `<path d="M7 11.4 12 6h13l-5 5.4z" fill="#d8dcde" ${st}/>` +
+      `<path d="M20 11.4 25 6v15.4l-5 5.8z" fill="#777e84" ${st}/>` +
+      `<rect x="7" y="11.4" width="13" height="15.8" rx=".6" fill="url(#p-pw)" ${st}/>` +
+      `<path d="M10.2 23.2l3.3-8.6 3.3 8.6M11.3 20.4h4.4" stroke="url(#p-ik)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ),
+  // ── Controles de ajuste (mantenha claros e compactos) ────────────
+  small: svg('<path d="M11 22 16 10l5 12M12.6 18.2h6.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'),
+  large: svg('<path d="M7 26 16 5l9 21M9.8 19h12.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'),
+  tight: svg('<path d="M6 10h20M6 14h20M6 18h20M6 22h20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
+  airy: svg('<path d="M6 7h20M6 16h20M6 25h20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
+  narrow: svg('<rect x="7" y="5" width="18" height="22" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M10.5 10h11M10.5 14h11M10.5 18h11M10.5 22h11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>'),
+  broad: svg('<rect x="7" y="5" width="18" height="22" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M13 12h6M13 16h6M13 20h6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>'),
+  dim: svg(
+    `${defs('paper', 'brass')}` +
+      `<rect x="13.4" y="16" width="5.2" height="9.4" rx=".8" fill="url(#p-pa)" ${st}/>` +
+      `<path d="M16 9.8c1.6 2 1.8 3.2 1.3 4.2a2.1 2.1 0 0 1-2.6 0c-.5-1-.3-2.2 1.3-4.2z" fill="#f2a42c" stroke="#a64b17" stroke-width=".8"/>` +
+      `<path d="M11 25.4h10l-1.4 2h-7.2z" fill="url(#p-br)" ${st}/>`,
+  ),
+  bright: svg(
+    `${defs('paper', 'brass')}` +
+      `<rect x="13.2" y="15" width="5.6" height="10.4" rx=".8" fill="url(#p-pa)" ${st}/>` +
+      `<path d="M16 5.6c2.6 3.2 2.9 5 2.2 6.6a3.4 3.4 0 0 1-4.4 0c-.7-1.6-.4-3.4 2.2-6.6z" fill="#f4b134" stroke="#b5541a" stroke-width=".8"/>` +
+      `<ellipse cx="16" cy="11.2" rx="1.2" ry="2" fill="#fff6cc"/>` +
+      `<path d="M9.6 10.6 7 9M10 6.2 8.2 4M22.4 10.6 25 9M22 6.2 23.8 4" stroke="#cf8b1e" stroke-width="1.5" stroke-linecap="round"/>` +
+      `<path d="M11 25.4h10l-1.4 2h-7.2z" fill="url(#p-br)" ${st}/>`,
+  ),
+  calm: svg('<path d="M5 16h22" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>'),
+  lively: svg('<path d="M4.5 16c1.9-8 3.9-8 5.7 0s3.9 8 5.8 0 3.8-8 5.7 0 3.8 8 5.8 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>'),
+  press: svg(`${defs('brass')}<path d="M4 17.8c6-6.8 11-9.8 24-6-8.4.8-13.8 9.6-24 6z" fill="url(#p-br)" ${st}/>`),
+  steady: svg('<path d="M4 16c1.2-5.6 2.5-5.6 3.8 0s2.4 5.4 3.6 0 2-3.4 3.2-1.6c1 1.4 1.8 1.6 3.4 1.6H28" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>'),
+  lampLeft: svg(
+    `${defs('leatherRed', 'paper', 'brass')}` +
+      `<rect x="10" y="13" width="17" height="12" rx="1" fill="url(#p-lr)" ${st}/>` +
+      `<path d="M18.5 13.2c-2-1.6-4.8-1.8-7.4-1v10.2c2.6-.8 5.4-.6 7.4 1z" fill="#fbf2dc" ${st}/>` +
+      `<path d="M18.5 13.2c2-1.6 4.8-1.8 7.4-1v10.2c-2.6-.8-5.4-.6-7.4 1z" fill="#e9d8b3" ${st}/>` +
+      `<rect x="4.6" y="16.5" width="4.2" height="8" rx=".6" fill="url(#p-pa)" ${st}/>` +
+      `<path d="M6.7 10.6c1.8 2 1.8 3.2 1.3 4.2a2.2 2.2 0 0 1-2.6 0c-.5-1-.5-2.2 1.3-4.2z" fill="#f2a42c" stroke="#a64b17" stroke-width=".7"/>`,
+  ),
+  lampRight: svg(
+    `${defs('leatherRed', 'paper', 'brass')}` +
+      `<rect x="5" y="13" width="17" height="12" rx="1" fill="url(#p-lr)" ${st}/>` +
+      `<path d="M13.5 13.2c-2-1.6-4.8-1.8-7.4-1v10.2c2.6-.8 5.4-.6 7.4 1z" fill="#fbf2dc" ${st}/>` +
+      `<path d="M13.5 13.2c2-1.6 4.8-1.8 7.4-1v10.2c-2.6-.8-5.4-.6-7.4 1z" fill="#e9d8b3" ${st}/>` +
+      `<rect x="23.2" y="16.5" width="4.2" height="8" rx=".6" fill="url(#p-pa)" ${st}/>` +
+      `<path d="M25.3 10.6c1.8 2 1.8 3.2 1.3 4.2a2.2 2.2 0 0 1-2.6 0c-.5-1-.5-2.2 1.3-4.2z" fill="#f2a42c" stroke="#a64b17" stroke-width=".7"/>`,
+  ),
+  chisel: svg('<path d="M8.5 23.5 18 8.5h5.5L14 23.5z" fill="currentColor"/>'),
+  round: svg('<circle cx="16" cy="16" r="6.5" fill="currentColor"/>'),
 };
 
-/** A button (or other element) shows an icon and keeps its name: for VoiceOver, and as a mouse's tooltip. */
+/** Preenche o botão com o ícone 3D e preserva o nome acessível/tooltip. */
 export function setIcon(el, icon, name = null) {
   if (!el) return el;
   el.innerHTML = ICON[icon];

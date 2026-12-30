@@ -16,6 +16,8 @@ import { coverArt, spineArt } from './stamping.js';
 import { makeLabel, makePlank, labelText, PLANK_T } from './shelfdeco.js';
 import { fromOf, leavesOf } from './leaves.js';
 import { flagsOf, shelfFlagMesh, flagScreenBox, pickBox } from './markers.js';
+import { estado, materialMarcador, papelDe } from './papelavulso.js';
+import { applyPaper } from './paper.js';
 
 import { clamp, smoothDamp, smoothstep } from './anim.js';
 import * as store from './store.js';
@@ -230,6 +232,10 @@ export class Shelf {
   dropModel(e) {
     if (!e.model) return;
     this.clearMarkers(e);
+    if (e.papel) {
+      e.papel.m.dispose();
+      e.papel = null;
+    }
     e.slot.remove(e.model.group);
     e.model.dispose();
     for (const k of ['cover', 'back', 'cloth', 'endpaper', 'spine', 'headband', 'edge']) e.mats[k].dispose(); // (the headband's texture is shared, cached by colour)
@@ -344,6 +350,7 @@ export class Shelf {
     if (pr.wear > 0 || pr.settings.age > 0) this.app.shared.paper.years.scuff();
     ageBookMaterials(e.mats, pr, seed, e.d);
     e.model.setHurt({ wear: pr.wear, seed });
+    if (e.papel) this.papelMarcador(e, pr);
     this.app.invalidate();
   }
 
@@ -352,11 +359,11 @@ export class Shelf {
   syncMarkers(e) {
     if (!e.model) return; // (its flags come with it, when it's built)
     const flags = flagsOf(e.meta);
-    const sig = `${e.liftedFlag || ''}|${flags.map((f) => f.key + f.u.toFixed(3)).join(',')}`;
+    const sig = `${e.liftedFlag || ''}|${flags.map((f) => f.key + f.tone + f.u.toFixed(3)).join(',')}`;
     if (e.marks && e.marks.sig === sig) return;
     this.clearMarkers(e);
     const marks = { sig, flags, flagMesh: null, items: [] };
-    const fm = shelfFlagMesh(e.d, flags, e.liftedFlag || null);
+    const fm = shelfFlagMesh(e.d, flags, e.liftedFlag || null, flags.length ? this.papelMarcador(e) : null);
     if (fm) {
       marks.flagMesh = fm.mesh;
       marks.items = fm.items;
@@ -364,6 +371,20 @@ export class Shelf {
     }
     e.marks = marks;
     this.app.invalidate();
+  }
+
+  /** Material de papel para os marcadores do livro fechado na estante. */
+  papelMarcador(e, pr = this.app.paperFor(e.meta)) {
+    const { paper } = this.app.shared;
+    if (!e.papel) {
+      const u = papelDe(paper, pr, e.d.Wp, e.d.Hp);
+      e.papel = { u, m: materialMarcador(u) };
+    } else {
+      applyPaper(e.papel.u, pr, e.d.Wp, e.d.Hp);
+      estado(pr, e.papel.u);
+    }
+    e.papel.u.skinK.value.set(0, 0, 0, 0);
+    return e.papel.m;
   }
 
   clearMarkers(e) {
@@ -391,7 +412,7 @@ export class Shelf {
     const mw = new THREE.Matrix4();
     // only what shows above the boards: a tap on the cover is a tap on the book
     const above = (e.d.Hc - e.d.Hp) / 2 + 0.05;
-    return e.marks.items.map((it) => ({ flag: it.flag, box: flagScreenBox(mw.multiplyMatrices(e.model.group.matrixWorld, it.matrix), app.camera, app.width, app.height, above) }));
+    return e.marks.items.map((it) => ({ flag: it.flag, box: flagScreenBox(mw.multiplyMatrices(e.model.group.matrixWorld, it.matrix), app.camera, app.width, app.height, above, it.flag) }));
   }
 
   /** A flag of the face-out book under a tap: { entry, flag } or null. */
