@@ -15,6 +15,21 @@ const GUARDA = 700; // small pictures kept at hand
 const AO_MESMO_TEMPO = 6;
 const STANDARD = /^standard:([^@]+)(?:@(.+))?$/; // (the painting on a Standard Ebook: where its files lie)
 const SEM = 'folio.semcapa'; // the ones known to have none of their own
+const TEM_API = typeof location !== 'undefined' && location.protocol === 'app:';
+
+/** Extrai o identificador do Internet Archive para uma entrada do catálogo Gutenberg ("55752 domcasmurro"). */
+function archiveIdDeGutenberg(qual) {
+  const [n, ...rest] = String(qual || '').split(' ');
+  const item = rest.find((x) => x && x[0] !== '/');
+  if (!item || !/^\d+$/.test(n)) return null;
+  return item[0] === '=' ? item.slice(1) : `${item}${n.padStart(5, '0')}gut`;
+}
+
+async function fetchCors(url) {
+  const r = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' });
+  if (!r.ok) throw Object.assign(new Error(`${r.status}`), { status: r.status });
+  return r;
+}
 
 /** Drawn by the computer? Two hundred by three hundred, a stripe of colour, then white with the title, then two flat colours. */
 export function gerada(x, w, h) {
@@ -118,9 +133,22 @@ export class Capas {
   async busca(id) {
     let blob;
     const [, de, qual] = /^(\w+):(.*)$/.exec(id) || [];
-    if (de && de !== 'archive') return this.sabidas.set(id, null), null; // (none, or one much too large for the wall: `grande`)
+    if (de && de !== 'archive' && de !== 'gutenberg') return this.sabidas.set(id, null), null;
     try {
-      blob = await (await pedir(`gratuitos/capa/${de ? `arquivo/${encodeURIComponent(qual)}` : id}`)).blob();
+      if (TEM_API && de !== 'gutenberg') {
+        blob = await (await pedir(`gratuitos/capa/${de ? `arquivo/${encodeURIComponent(qual)}` : id}`)).blob();
+      } else {
+        // Modo navegador: consulta primeiro o metadata (sempre com CORS *) para só baixar capas que existem.
+        const ia = de === 'gutenberg' ? archiveIdDeGutenberg(qual) : de === 'archive' ? qual : null;
+        if (!ia) return this.nenhuma(id);
+        const { result = [] } = await (await fetchCors(`https://archive.org/metadata/${encodeURIComponent(ia)}/files`)).json();
+        const img =
+          result.find((f) => /\.cover\.medium\.(?:jpe?g|png)$/i.test(f.name || '')) ||
+          result.find((f) => /\/images\/cover[^/]*\.(?:jpe?g|png)$/i.test(f.name || '') || /^cover\.(?:jpe?g|png)$/i.test(f.name || '')) ||
+          result.find((f) => f.name === '__ia_thumb.jpg');
+        if (!img) return this.nenhuma(id);
+        blob = await (await fetchCors(`https://archive.org/cors/${encodeURIComponent(ia)}/${img.name.split('/').map(encodeURIComponent).join('/')}`)).blob();
+      }
     } catch (e) {
       if (e.status !== 404) throw e;
       return this.nenhuma(id);
@@ -150,14 +178,35 @@ export class Capas {
   }
 
   temGrande(id) {
-    return STANDARD.test(id) || (!!this.de(id) && !/:/.test(id));
+    if (STANDARD.test(id)) return true;
+    if (!!this.de(id) && !/:/.test(id)) return true;
+    const m = /^gutenberg:(.*)$/.exec(id);
+    return !!(m && archiveIdDeGutenberg(m[1]));
   }
 
-  /** The large picture, for the book in your hand; null: the small one has to do. */
+  /** A imagem em alta resolução para o livro na mão; null quando só houver a miniatura. */
   async grande(id) {
     if (!this.temGrande(id)) return null;
     const se = STANDARD.exec(id);
-    const blob = await (se ? fetch(`https://raw.githubusercontent.com/standardebooks/${encodeURIComponent(se[1])}/${encodeURIComponent(se[2] || 'master')}/images/cover.jpg`, { credentials: 'omit', referrerPolicy: 'no-referrer' }).then((r) => (r.ok ? r : Promise.reject(r))) : pedir(`gratuitos/capa/${id}/grande`)).then((r) => r.blob()).catch(() => null);
+    const gut = /^gutenberg:(.*)$/.exec(id);
+    let blob = null;
+    if (se) {
+      blob = await fetchCors(`https://raw.githubusercontent.com/standardebooks/${encodeURIComponent(se[1])}/${encodeURIComponent(se[2] || 'master')}/images/cover.jpg`).then((r) => r.blob()).catch(() => null);
+    } else if (gut) {
+      // No modo navegador, descobre o arquivo de capa real (images/cover*.jpg|png) via metadata CORS do Archive.
+      const ia = archiveIdDeGutenberg(gut[1]);
+      if (ia) {
+        try {
+          const { result = [] } = await (await fetchCors(`https://archive.org/metadata/${encodeURIComponent(ia)}/files`)).json();
+          const img = result.find((f) => /\/images\/cover[^/]*\.(?:jpe?g|png)$/i.test(f.name || '') || /^cover\.(?:jpe?g|png)$/i.test(f.name || ''));
+          if (img) blob = await fetchCors(`https://archive.org/cors/${encodeURIComponent(ia)}/${img.name.split('/').map(encodeURIComponent).join('/')}`).then((r) => r.blob());
+        } catch {
+          blob = null;
+        }
+      }
+    } else {
+      blob = await pedir(`gratuitos/capa/${id}/grande`).then((r) => r.blob()).catch(() => null);
+    }
     const c = blob && (await tela(blob, 1024).catch(() => null));
     if (c) papel(c.getContext('2d', { willReadFrequently: true }), c.width, c.height, analyseCover(c).edge);
     return c;

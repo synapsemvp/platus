@@ -1,12 +1,13 @@
 // Biblioteca digital de livros gratuitos: entrada/saída, busca e ficha do livro na mão.
 // A sala 3D está em js/biblioteca.js; Project Gutenberg vem de servidor/gratuitos.mjs e os outros acervos de js/acervos.js.
-import { arquivoDe, folheavel, naParede, nasListas, nomeDe, pelaRede } from './acervos.js';
+import { arquivoDe, buscaGutenbergLocal, folheavel, naParede, nasListas, nomeDe, paredeGutenbergLocal, pelaRede } from './acervos.js';
 import { Biblioteca, TEMAS } from './biblioteca.js';
 import { $, esc } from './ui-common.js';
 import * as store from './store.js';
 
 const LANG = 'pt-BR';
 const CHAVE = 'folio.gratis';
+const TEM_API = typeof location !== 'undefined' && location.protocol === 'app:';
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const calmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -202,12 +203,15 @@ export class GratisUI {
   async paredeGratis(lingua) {
     const P = this.bib.paredes;
     if (!P.has(lingua)) {
-      const [d, fora] = await Promise.allSettled([pedir(`gratuitos/estante?${new URLSearchParams({ lingua })}`).then((r) => r.json()), naParede(lingua)]);
+      const gut = TEM_API
+        ? pedir(`gratuitos/estante?${new URLSearchParams({ lingua })}`).then((r) => r.json())
+        : paredeGutenbergLocal(lingua).then((temas) => ({ temas }));
+      const [d, fora] = await Promise.allSettled([gut, naParede(lingua)]);
       const mais = fora.value || [];
       if (d.status === 'rejected' && !mais.length) throw d.reason;
-      const temas = d.value ? d.value.temas : [];
-      temas.splice(1, 0, ...mais); // (after the great names)
-      if (d.status === 'rejected') return temas; // (asked again the next time)
+      const temas = d.value ? [...d.value.temas] : [];
+      temas.splice(1, 0, ...mais); // (após os grandes nomes)
+      if (d.status === 'rejected') return temas;
       P.set(lingua, temas);
     }
     return P.get(lingua);
@@ -234,7 +238,7 @@ export class GratisUI {
       let dito = '';
       if (!q) temas = await this.paredeGratis(lingua);
       else {
-        const busca = async (l) => (await pedir(`gratuitos?${new URLSearchParams({ q, lingua: l })}`)).json();
+        const busca = (l) => (TEM_API ? pedir(`gratuitos?${new URLSearchParams({ q, lingua: l })}`).then((r) => r.json()) : buscaGutenbergLocal(q, l));
         g.rede = new AbortController();
         const rede = pelaRede(q, lingua, g.rede.signal);
         const [gut, listas] = await Promise.allSettled([busca(lingua), nasListas(q, lingua)]);
