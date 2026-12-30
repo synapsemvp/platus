@@ -5,20 +5,34 @@ const svg = (d, vb = '0 0 32 32') =>
   `<svg class="ico3d" viewBox="${vb}" aria-hidden="true" fill="none">${d}</svg>`;
 
 const DEFS = {
-  brass: '<linearGradient id="p-br" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2d68d"/><stop offset=".45" stop-color="#cc9b46"/><stop offset="1" stop-color="#8b6220"/></linearGradient>',
-  paper: '<linearGradient id="p-pa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset=".7" stop-color="#f1e4c6"/><stop offset="1" stop-color="#d5bf90"/></linearGradient>',
-  wood: '<linearGradient id="p-wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9824e"/><stop offset="1" stop-color="#6e4522"/></linearGradient>',
-  leatherRed: '<linearGradient id="p-lr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b84a40"/><stop offset=".55" stop-color="#8e2c26"/><stop offset="1" stop-color="#5c1915"/></linearGradient>',
-  leatherBlue: '<linearGradient id="p-lb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4e719c"/><stop offset=".55" stop-color="#2f4f77"/><stop offset="1" stop-color="#1d324d"/></linearGradient>',
-  leatherGreen: '<linearGradient id="p-lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a7560"/><stop offset=".55" stop-color="#2d5141"/><stop offset="1" stop-color="#1c352a"/></linearGradient>',
-  glass: '<radialGradient id="p-gl" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".45" stop-color="#d6e9ec" stop-opacity=".85"/><stop offset="1" stop-color="#8ab0ba" stop-opacity=".9"/></radialGradient>',
-  ink: '<linearGradient id="p-ik" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f3d2b"/><stop offset="1" stop-color="#261b12"/></linearGradient>',
-  silk: '<linearGradient id="p-sk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9e2524"/><stop offset=".28" stop-color="#dc4a42"/><stop offset=".72" stop-color="#c4342e"/><stop offset="1" stop-color="#7c1918"/></linearGradient>',
-  pewter: '<linearGradient id="p-pw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3e6e8"/><stop offset=".5" stop-color="#9ea6ad"/><stop offset="1" stop-color="#5d646b"/></linearGradient>',
+  // Paleta Dark Academia luminosa: latão champanhe, marfim, nogueira-mel, vinho antigo, azul-ardósia e verde-esmeralda.
+  brass: '<linearGradient id="p-br" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe7ad"/><stop offset=".45" stop-color="#dbb054"/><stop offset="1" stop-color="#9e7127"/></linearGradient>',
+  paper: '<linearGradient id="p-pa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffcf3"/><stop offset=".68" stop-color="#f3e7cb"/><stop offset="1" stop-color="#dac497"/></linearGradient>',
+  wood: '<linearGradient id="p-wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfa76c"/><stop offset=".55" stop-color="#b47942"/><stop offset="1" stop-color="#835228"/></linearGradient>',
+  leatherRed: '<linearGradient id="p-lr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d86455"/><stop offset=".55" stop-color="#a8392f"/><stop offset="1" stop-color="#71201a"/></linearGradient>',
+  leatherBlue: '<linearGradient id="p-lb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#74a0d1"/><stop offset=".55" stop-color="#436e9e"/><stop offset="1" stop-color="#284669"/></linearGradient>',
+  leatherGreen: '<linearGradient id="p-lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#69a888"/><stop offset=".55" stop-color="#3e755b"/><stop offset="1" stop-color="#264d3b"/></linearGradient>',
+  glass: '<radialGradient id="p-gl" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#ffffff" stop-opacity=".97"/><stop offset=".45" stop-color="#dceef0" stop-opacity=".9"/><stop offset="1" stop-color="#92b9c4" stop-opacity=".92"/></radialGradient>',
+  ink: '<linearGradient id="p-ik" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e543b"/><stop offset="1" stop-color="#382719"/></linearGradient>',
+  silk: '<linearGradient id="p-sk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b12d2b"/><stop offset=".28" stop-color="#e3564c"/><stop offset=".72" stop-color="#cf3c35"/><stop offset="1" stop-color="#8c1f1e"/></linearGradient>',
+  pewter: '<linearGradient id="p-pw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3f1eb"/><stop offset=".5" stop-color="#bdbab0"/><stop offset="1" stop-color="#7e7a70"/></linearGradient>',
 };
-const defs = (...k) => `<defs>${k.map((n) => DEFS[n]).join('')}</defs>`;
+// Um único sprite <svg><defs> sempre visível no documento: evita colisão de IDs com ícones dentro de contêineres display:none (#tray na estante).
+function ensureDefs() {
+  if (typeof document === 'undefined' || document.getElementById('platus-ico-defs')) return;
+  const mount = () => {
+    if (document.getElementById('platus-ico-defs')) return;
+    const host = document.createElement('div');
+    host.innerHTML = `<svg id="platus-ico-defs" width="0" height="0" aria-hidden="true" focusable="false" style="position:fixed;left:0;top:0;width:0;height:0;overflow:hidden;pointer-events:none"><defs>${Object.values(DEFS).join('')}</defs></svg>`;
+    document.body.prepend(host.firstChild);
+  };
+  if (document.body) mount();
+  else document.addEventListener('DOMContentLoaded', mount, { once: true });
+}
+ensureDefs();
+const defs = () => '';
 const sh = (cx, cy, rx, ry = 1.6, o = 0.22) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#1a1108" opacity="${o}"/>`;
-const st = 'stroke="#3a2818" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"';
+const st = 'stroke="#3b2716" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"';
 
 // Miniatura de livro 3D para compor estante e catálogo
 const miniBook = (x, y, w, h, fill, band = '#e8c874') =>
@@ -53,10 +67,10 @@ export const ICON = {
   ),
   arrange: svg(
     `${defs('brass', 'wood')}${sh(16, 27.8, 10.5, 1.4, 0.18)}` +
-      `<path d="M10.5 24.5V8.5M6.2 12.8l4.3-4.6 4.3 4.6" stroke="#3a2818" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>` +
-      `<path d="M10.5 24.5V8.5M6.2 12.8l4.3-4.6 4.3 4.6" stroke="url(#p-br)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` +
-      `<path d="M21.5 7.5v16M17.2 19.2l4.3 4.6 4.3-4.6" stroke="#3a2818" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>` +
-      `<path d="M21.5 7.5v16M17.2 19.2l4.3 4.6 4.3-4.6" stroke="url(#p-wd)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`,
+      `<path d="M10.5 24.5V8.5M6.2 12.8l4.3-4.6 4.3 4.6" stroke="#3b2716" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M10.5 24.5V8.5M6.2 12.8l4.3-4.6 4.3 4.6" stroke="url(#p-br)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M21.5 7.5v16M17.2 19.2l4.3 4.6 4.3-4.6" stroke="#3b2716" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M21.5 7.5v16M17.2 19.2l4.3 4.6 4.3-4.6" stroke="url(#p-pa)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`,
   ),
   loupe: svg(
     `${defs('brass', 'wood', 'glass')}${sh(15.5, 28, 9.2, 1.4, 0.18)}` +
@@ -98,14 +112,14 @@ export const ICON = {
       `<rect x="14.6" y="14" width="2.8" height="7.4" rx="1.2" fill="#fff3d2"/>`,
   ),
   lamp: svg(
-    `${defs('brass', 'wood')}${sh(16, 27.8, 8.8, 1.4)}` +
+    `${defs('brass', 'wood', 'leatherGreen')}${sh(16, 27.8, 8.8, 1.4)}` +
       `<path d="M10 26.2h12l-1.6-2.4h-8.8z" fill="url(#p-br)" ${st}/>` +
       `<rect x="14.8" y="14.6" width="2.4" height="9.4" fill="url(#p-br)" ${st}/>` +
       `<path d="M11 4.8h10l4.6 10.2H6.4z" fill="url(#p-br)" ${st}/>` +
-      `<path d="M11.6 6.2h8.8l3.5 7.4H8.1z" fill="#f7e7b8" opacity=".45"/>` +
-      `<ellipse cx="16" cy="15" rx="9.2" ry="1.6" fill="#4b3518" opacity=".45"/>` +
-      `<line x1="20.4" y1="15" x2="20.4" y2="19.2" stroke="#3a2818" stroke-width="1.1"/>` +
-      `<circle cx="20.4" cy="19.6" r="1.3" fill="url(#p-br)" stroke="#3a2818" stroke-width=".7"/>`,
+      `<path d="M11.6 6.2h8.8l3.5 7.4H8.1z" fill="#fff2c2" opacity=".52"/>` +
+      `<ellipse cx="16" cy="15" rx="9.2" ry="1.6" fill="#5e4119" opacity=".4"/>` +
+      `<line x1="20.4" y1="15" x2="20.4" y2="19.2" stroke="#d9b060" stroke-width="1.2"/>` +
+      `<circle cx="20.4" cy="19.6" r="1.4" fill="url(#p-br)" stroke="#3b2716" stroke-width=".7"/>`,
   ),
   settings: svg(
     `${defs('brass', 'ink')}${sh(16, 27.8, 10.2, 1.5)}` +
@@ -401,6 +415,7 @@ export const ICON = {
 /** Preenche o botão com o ícone 3D e preserva o nome acessível/tooltip. */
 export function setIcon(el, icon, name = null) {
   if (!el) return el;
+  ensureDefs();
   el.innerHTML = ICON[icon];
   if (name) nameIt(el, name);
   return el;
