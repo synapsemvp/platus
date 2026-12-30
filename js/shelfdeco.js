@@ -25,7 +25,7 @@ function canvas(w, h) {
 const OAK_LONG = 44; // the oak repeats along the board after so much, and is this deep (tools/textures/oak.py)
 const EDGE = 64 / 576; // the share of its picture that shows the front edge
 let oak = null;
-function oakPicture(arrived) {
+export function oakPicture(arrived) {
   if (oak) return oak;
   oak = pictureFrom('assets/oak.webp', '#af865b', arrived);
   oak.colorSpace = THREE.SRGBColorSpace;
@@ -73,7 +73,7 @@ export function makePlank(style, dark, z0, z1, app) {
   const ground = app.stage.uniforms;
   const mat =
     style === 'oak'
-      ? makeSkin({ map: oakPicture(() => app.invalidate()), rough: 0.42, gloss: 0.8, ground })
+      ? makeSkin({ map: oakPicture(() => app.invalidate()), color: app.palette ? app.palette.wood.getHex() : 0x6b4a30, rough: 0.46, gloss: 0.72, ground })
       : style === 'glass'
         ? makeSkin({ color: 0xd9ece4, rough: 0.2, gloss: 1, opacity: 0.42 })
         : makeSkin({ color: dark ? 0x26241f : 0xdcd8cc, rough: 0.5, gloss: 0.7, ground });
@@ -85,6 +85,27 @@ export function makePlank(style, dark, z0, z1, app) {
   if (style === 'glass') mesh.renderOrder = 2;
   g.add(mesh);
   g.userData.mats = [mat];
+  if (style === 'oak') {
+    g.userData.woodMat = mat;
+    // Sombra suave projetada abaixo da prateleira (profundidade do nicho inferior)
+    const sc = canvas(4, 64);
+    const sctx = sc.getContext('2d');
+    const sg = sctx.createLinearGradient(0, 0, 0, 64);
+    sg.addColorStop(0, 'rgba(8, 4, 2, 0.78)');
+    sg.addColorStop(0.32, 'rgba(10, 5, 2, 0.4)');
+    sg.addColorStop(0.7, 'rgba(12, 6, 2, 0.12)');
+    sg.addColorStop(1, 'rgba(12, 6, 2, 0)');
+    sctx.fillStyle = sg;
+    sctx.fillRect(0, 0, 4, 64);
+    const smap = new THREE.CanvasTexture(sc);
+    const smat = new THREE.MeshBasicMaterial({ map: smap, transparent: true, depthWrite: false });
+    const shH = 10;
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(W, shH), smat);
+    sh.position.set(0, -t - shH / 2 + 0.08, z0 - 0.04);
+    sh.renderOrder = -6;
+    g.add(sh);
+    g.userData.mats.push(smat, smap);
+  }
   if (style === 'glass') {
     // its edge, where you look into all its green depth between two bright arrises, and brass brackets under it
     const c = canvas(4, 32);
@@ -112,6 +133,98 @@ export function makePlank(style, dark, z0, z1, app) {
   return g;
 }
 
+// ------------------------------------------------------------------ painel de fundo 3D em madeira nobre (sem emendas)
+function paintBookcaseBack(c, img) {
+  const W = c.width;
+  const H = c.height;
+  const x = c.getContext('2d');
+  x.fillStyle = '#9c7858';
+  x.fillRect(0, 0, W, H);
+  if (!img) return;
+  // Lâmina horizontal contínua de carvalho (espelhada alternadamente para textura uniforme sem listras rústicas)
+  const rows = 4;
+  const rh = H / rows;
+  for (let r = 0; r < rows; r++) {
+    x.save();
+    x.translate(0, r * rh);
+    if (r % 2 === 1) {
+      x.translate(0, rh);
+      x.scale(1, -1);
+    }
+    x.drawImage(img, 0, 0, W, rh + 1);
+    x.restore();
+    // Variação muito sutil entre lâminas horizontais do fundo da estante
+    x.fillStyle = r % 2 ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 232, 200, 0.03)';
+    x.fillRect(0, r * rh, W, rh);
+  }
+}
+
+/**
+ * Fundo 3D da estante em carvalho tingível pela cor escolhida no menu de ambiente.
+ * Usa `ground: app.stage.uniforms` (mesmo shader de sombra e luz da prateleira) para que as sombras dos livros
+ * sob vela/lamparina tenham degradê contínuo e uniforme entre a prateleira e o fundo, sem véu duplicado.
+ */
+export function makeBookcaseBack(app, zBack) {
+  const c = canvas(1024, 1024);
+  paintBookcaseBack(c, null);
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.RepeatWrapping;
+  map.anisotropy = 8;
+
+  const img = new Image();
+  img.onload = () => {
+    paintBookcaseBack(c, img);
+    map.needsUpdate = true;
+    app.invalidate();
+  };
+  img.src = 'assets/oak.webp';
+
+  const W = 600;
+  const H = 260;
+  const mat = makeSkin({
+    map,
+    color: app.palette ? app.palette.back.getHex() : 0x452e1d,
+    repeat: [8, 5],
+    rough: 0.78,
+    gloss: 0.24,
+    ground: app.stage.uniforms,
+  });
+  mat.depthWrite = false;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(W, H), mat);
+  mesh.name = 'bookcase-back-wood';
+  mesh.position.set(0, 0, zBack - 0.14);
+  mesh.renderOrder = -8;
+
+  const g = new THREE.Group();
+  g.name = 'bookcase-back';
+  g.add(mesh);
+
+  // Vinheta suave de nicho (profundidade no topo e base da estante)
+  const vc = canvas(4, 128);
+  const vctx = vc.getContext('2d');
+  const vg = vctx.createLinearGradient(0, 0, 0, 128);
+  vg.addColorStop(0, 'rgba(8, 4, 2, 0.52)');
+  vg.addColorStop(0.22, 'rgba(8, 4, 2, 0.14)');
+  vg.addColorStop(0.55, 'rgba(8, 4, 2, 0)');
+  vg.addColorStop(0.85, 'rgba(8, 4, 2, 0.16)');
+  vg.addColorStop(1, 'rgba(6, 3, 1, 0.56)');
+  vctx.fillStyle = vg;
+  vctx.fillRect(0, 0, 4, 128);
+  const vmap = new THREE.CanvasTexture(vc);
+  const vmat = new THREE.MeshBasicMaterial({ map: vmap, transparent: true, depthWrite: false });
+  const vig = new THREE.Mesh(new THREE.PlaneGeometry(W, 110), vmat);
+  vig.name = 'bookcase-back-vignette';
+  vig.position.set(0, -4, zBack - 0.08);
+  vig.renderOrder = -7;
+  g.add(vig);
+
+  g.userData.woodMat = mat;
+  g.userData.mats = [mat, map, vmat, vmap];
+  return g;
+}
+
 // ------------------------------------------------------------------ labels
 /**
  * What a label says: for a folder's section only its own name ("3_Commentaries / Protagoras" → "Protagoras"),
@@ -122,12 +235,12 @@ export function labelText(name) {
   return last.replace(/^\d+[\s._-]+/, '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim() || last;
 }
 
-const FRAME = 0.075; // how wide the holder's rim is, of the label's height
+export const FRAME = 0.075; // how wide the holder's rim is, of the label's height
 const TAB = 0.42; // … and the ends it is nailed on by
 let brass = null;
 
 /** The holder: a thin plate with an end to either side, a rounded rim round the card, and two nails. */
-function holderGeometry(w, h) {
+export function holderGeometry(w, h) {
   const pos = [];
   const nor = [];
   const idx = [];

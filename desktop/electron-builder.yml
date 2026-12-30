@@ -13,7 +13,7 @@ files:
     filter:
       - index.html
       - manifest.webmanifest
-      - '{assets,css,fonts,icons,js,vendor}/**'
+      - '{assets,css,fonts,icons,js,servidor,vendor}/**'
 extraResources: # (outside the archive, where they can be read)
   - { from: ../LICENSE, to: LICENSE.txt }
   - { from: ../COPYRIGHT, to: COPYRIGHT.txt }

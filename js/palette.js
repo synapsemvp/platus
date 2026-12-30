@@ -5,11 +5,12 @@
 import * as THREE from 'three';
 import { themePalette } from './textures.js';
 
-/** What a wall can be painted: plaster, warm dark espresso (nogueira), black, or the colour of the book you are at. */
+/** Cores disponíveis para a estante 3D de madeira (estilo dark academia). */
 export const WALLS = [
-  { key: 'oak', label: 'Carvalho escuro', bg: '#211710', fg: '#f3e8d3' },
-  { key: 'light', label: 'Gesso', bg: '#e6e3db', fg: '#1a1917' },
-  { key: 'dark', label: 'Preto', bg: '#000000', fg: '#f4f4f0' },
+  { key: 'oak', label: 'Carvalho escuro', bg: '#211710', fg: '#f3e8d3', wood: '#6b4a30', back: '#452e1d' },
+  { key: 'walnut', label: 'Nogueira', bg: '#2c1f15', fg: '#f3e8d3', wood: '#8c6240', back: '#5a3d27' },
+  { key: 'mahogany', label: 'Mogno', bg: '#261412', fg: '#f3e8d3', wood: '#7a352c', back: '#4a1f1a' },
+  { key: 'dark', label: 'Ébano (Preto)', bg: '#0c0b0a', fg: '#f4f4f0', wood: '#2c2927', back: '#191716' },
   { key: 'color', label: 'Cor do livro', bg: null },
 ];
 const wall = (key) => WALLS.find((w) => w.key === key && w.bg) || WALLS[0];
@@ -22,8 +23,12 @@ export class Palette {
     this.bg = this.paint.clone(); // … as it looks in the light there is: the page's background
     this.ink = new THREE.Color(WALLS[0].fg);
     this.fg = this.ink.clone();
+    this.wood = new THREE.Color(WALLS[0].wood); // tingimento da prateleira 3D
+    this.back = new THREE.Color(WALLS[0].back); // tingimento do fundo 3D da estante
     this.toPaint = this.paint.clone();
     this.toInk = this.ink.clone();
+    this.toWood = this.wood.clone();
+    this.toBack = this.back.clone();
     this.shown = '';
     this.at = 1;
     this._t = new THREE.Color();
@@ -35,9 +40,19 @@ export class Palette {
     const T = theme === 'color' && look ? themePalette(look) : wall(theme);
     this.toPaint.set(T.bg);
     this.toInk.set(T.fg);
+    if (T.wood) {
+      this.toWood.set(T.wood);
+      this.toBack.set(T.back);
+    } else {
+      // Cor do livro: tinge a madeira escura mantendo o grão visível
+      this.toWood.set(T.bg).lerp(CREAM, 0.24);
+      this.toBack.set(T.bg).lerp(CREAM, 0.08);
+    }
     if (now) {
       this.paint.copy(this.toPaint);
       this.fg.copy(this.toInk);
+      this.wood.copy(this.toWood);
+      this.back.copy(this.toBack);
       this.at = 0;
     }
   }
@@ -57,6 +72,10 @@ export class Palette {
     const near = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b) < 0.0015;
     if (near(this.paint, this.toPaint)) this.paint.copy(this.toPaint);
     else this.paint.lerp(this.toPaint, k);
+    if (near(this.wood, this.toWood)) this.wood.copy(this.toWood);
+    else this.wood.lerp(this.toWood, k);
+    if (near(this.back, this.toBack)) this.back.copy(this.toBack);
+    else this.back.lerp(this.toBack, k);
     this.bg.copy(this.paint).multiply(evening);
     // dark text while the page is light enough for it
     const lum = 0.2126 * this.bg.r + 0.7152 * this.bg.g + 0.0722 * this.bg.b;

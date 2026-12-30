@@ -16,7 +16,7 @@ import { UI } from './ui.js';
 import { Loupe } from './loupe.js';
 import * as store from './store.js';
 import { makeBackup, openBackup, restoreBackup } from './backup.js';
-import { importFiles, exportAnnotated, folderShelves, filesFromDrop } from './library.js';
+import { importFiles, exportAnnotated, folderShelves, filesFromDrop, makeBook } from './library.js';
 import { fromFor, fromOf, pagesFor, realPage, relay } from './leaves.js';
 import { turnAround } from './turned.js';
 import { canvasToBlob, openPdf, turnedDoc, renderPageToCanvas, samplePages, TONE_V } from './pdfdoc.js';
@@ -24,7 +24,7 @@ import { COVER_V, analyseCover, coverCut, judgeCover } from './cover.js';
 import { GROUPS, ORDERS, layout as arrangeLayout, sortBooks, loadShelves, saveShelves, reconcileShelves, newShelfId, seedManualOrder, orderBetween } from './arrange.js';
 import { chooseLook, coverPicture, hexToRgb, luminance } from './textures.js';
 import { PaperMaps } from './papermaps.js';
-import { resetBook } from './textbook.js';
+import { resetBook, printOf } from './textbook.js';
 import { fromType, reliefOf, resolvePaper, loadLibraryPaper, saveLibraryPaper, loadLivingWear, saveLivingWear, loadStrongThrough, saveStrongThrough } from './paper.js';
 import { clamp, easeInOutCubic, lerp } from './anim.js';
 
@@ -99,7 +99,7 @@ class App {
     this.sort = ORDERS.some((o) => o.key === pref('sort', 'added')) ? pref('sort', 'added') : 'added';
     this.group = GROUPS.some((g) => g.key === pref('group', 'none')) ? pref('group', 'none') : 'none';
     this.reverse = pref('reverse', '0') === '1';
-    this.plank = 'none';
+    this.plank = 'oak';
     this.shelves = loadShelves();
     this.marks = new Map();
     this.libraryPaper = loadLibraryPaper(); // the paper of every book that hasn't one of its own
@@ -264,7 +264,11 @@ class App {
     this.magnifier && this.magnifier.setSize(w, h, this.renderer.getPixelRatio(), this.renderer.capabilities.maxTextureSize);
     this.titles.layout();
     if (this.reader) this.reader.resize();
-    if (this.ui) this.ui.placePop();
+    if (this.biblioteca) this.biblioteca.resize();
+    if (this.ui) {
+      this.ui.placePop();
+      this.ui.poeBiblioteca?.();
+    }
     this.invalidate();
   }
 
@@ -508,9 +512,9 @@ class App {
   /** Change how the books stand: { group, order, reverse, plank }. The books glide to their new places. */
   async setArrangement(patch) {
     if (patch.plank !== undefined) {
-      this.plank = 'none';
-      setPref('plank', 'none');
-      this.shelf.setPlank('none', this.theme === 'dark');
+      this.plank = 'oak';
+      setPref('plank', 'oak');
+      this.shelf.setPlank('oak', this.theme === 'dark');
     }
     if (patch.group) {
       this.group = patch.group;
@@ -916,7 +920,51 @@ class App {
     this.selectBook(id);
   }
 
+  // ================================================================= biblioteca digital (folhear sem levar)
+  /** Um livro da biblioteca digital, para folhear sem levar: some ao fechar se nada for marcado/anotado nele. */
+  async visitar(file, dados) {
+    const buf = await file.arrayBuffer();
+    const { meta, pdf, cover, made } = await makeBook(file, buf, await printOf(buf), () => {});
+    Object.assign(meta, dados, { visita: true, addedAt: Date.now(), shelf: null, shelfName: null, section: null });
+    if (this.sort === 'manual') meta.order = Math.max(0, ...this.metas.map((m) => m.order || 0)) + 1024;
+    await store.addBook(meta, pdf, cover, made);
+    return meta;
+  }
+
+  async largar(meta) {
+    await store.deleteBook(meta.id);
+  }
+
+  async ficar(meta) {
+    if (!meta.visita) return;
+    delete meta.visita;
+    await store.putBook(meta);
+  }
+
+  async fimDaVisita(meta) {
+    const p = this.pending;
+    const escrito = (meta.bookmarks || []).length || [...(await store.getMarks(meta.id)).values()].some((l) => l.length);
+    if (escrito && !(p && p.remove)) {
+      await this.ficar(meta);
+      this.ui.visitou(false);
+      this.ui.toast('Você fez marcações neste livro, então ele ficou na sua estante', 4500);
+      return false;
+    }
+    await store.deleteBook(meta.id);
+    this.metas = this.metas.filter((m) => m.id !== meta.id);
+    if (p && p.remove) this.pending = null;
+    await this.loadLibrary(this.antesDaVisita);
+    if (p && p.id) {
+      this.ui.visitou(false);
+      return false;
+    }
+    this.pending = null;
+    this.ui.visitou(true);
+    return true;
+  }
+
   async onReaderClosed(entry) {
+    if (entry.meta.visita && (await this.fimDaVisita(entry.meta))) return;
     if (this.magnifier.enabled) this.toggleMagnifier();
     if (this.theme === 'color') this.setTheme(this.shelf.entries[this.shelf.selected]?.look);
     if (await this.lay(entry.meta)) await store.putBook(entry.meta).catch(() => {});
@@ -1476,6 +1524,7 @@ class App {
   }
 
   onPointerDown(e) {
+    if (this.ui.naBiblioteca) return this.ui.bibPointerDown(e);
     if (this.ui.dic && this.ui.dicPointerDown(e)) return;
     if (this.ui.cartelaAberta && this.ui.cartelaPointerDown(e)) return;
     if (this.reader.isOpen && this.ui.chromeHidden && (e.clientY < 70 || e.clientY > this.height - 90) && !this.reader.hitBook(e.clientX, e.clientY) && !this.reader.pickFlag(e.clientX, e.clientY)) {
@@ -1530,6 +1579,7 @@ class App {
   }
 
   onPointerMove(e) {
+    if (this.ui.naBiblioteca) return this.ui.bibPointerMove(e);
     if (this.reader.isOpen && e.pointerType === 'mouse' && !e.buttons) {
       // the mouse near the top or the bottom brings the bars; while you're close to the text, only right at the edge, and if it stays
       const { near } = this.reader;
@@ -1595,6 +1645,7 @@ class App {
   }
 
   onPointerUp(e) {
+    if (this.ui.naBiblioteca) return this.ui.bibPointerUp(e);
     if (this.lens && this.lens.id === e.pointerId) {
       const l = this.lens;
       this.lens = null;
@@ -1681,6 +1732,7 @@ class App {
 
   onWheel(e) {
     e.preventDefault();
+    if (this.ui.naBiblioteca) return this.ui.bibWheel(e);
     if (this.ui.dic && this.ui.dicWheel(e)) return;
     if (this.reader.isOpen) {
       this.reader.wheel(e);
@@ -1700,6 +1752,7 @@ class App {
   onKey(e) {
     const tag = (e.target && e.target.tagName) || '';
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (this.ui.naBiblioteca) return this.ui.bibKey(e);
     // a button reached with Tab is pressed by Enter and Space (one that was clicked isn't in the way of either)
     if ((e.key === 'Enter' || e.key === ' ') && this.tabbing && e.target.closest?.('button, a, summary, [role="button"]')) return;
     if (this.reader.isOpen && !READING_KEYS.has(e.key)) this.ui.pokeChrome();
@@ -1856,6 +1909,7 @@ class App {
     this.clock += dt;
 
     let busy = false;
+    if (this.biblioteca && this.biblioteca.aberta && this.biblioteca.update(dt)) busy = true;
     if (this.shelf.update(dt)) busy = true;
     if (this.reader.update(dt, this.clock)) busy = true;
     if (this.livroDic && this.livroDic.update(dt)) busy = true;
@@ -1909,6 +1963,7 @@ class App {
 
   /** What there is to see, onto the canvas. */
   draw() {
+    if (this.biblioteca && this.biblioteca.noAr) return this.biblioteca.draw(this.renderer);
     const cam = this.camera;
     this.lighting.beforeRender(this.renderer);
     this.lamps.update();

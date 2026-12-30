@@ -58,10 +58,10 @@ const codeOf = (x) => {
 const first = (x) => (Array.isArray(x) ? x[0] : x) || '';
 
 /** Scans of old books in the Internet Archive, those that may be read without borrowing them. */
-export async function searchArchive({ words, lang, from = 0, many = 25, signal }) {
+export async function searchArchive({ words, lang, from = 0, many = 25, until = null, signal }) {
   const all = words.normalize('NFC').split(/[^\p{L}\p{N}\p{M}]+/u).filter(Boolean);
   if (!all.length) return { total: 0, rows: [] };
-  const q = `${all.map((w) => `(title:(${w}) OR creator:(${w}))`).join(' AND ')} AND mediatype:texts AND format:(PDF) AND NOT collection:(inlibrary OR printdisabled OR gutenberg OR lendinglibrary) AND NOT access-restricted-item:true${lang && CODES[lang] ? ` AND language:(${CODES[lang].split(/ (?=(?:[^"]*"[^"]*")*[^"]*$)/).join(' OR ')})` : ''}`;
+  const q = `${all.map((w) => `(title:(${w}) OR creator:(${w}))`).join(' AND ')} AND mediatype:texts AND format:(PDF) AND NOT collection:(inlibrary OR printdisabled OR gutenberg OR lendinglibrary) AND NOT access-restricted-item:true${until ? ` AND year:[0 TO ${until}]` : ''}${lang && CODES[lang] ? ` AND language:(${CODES[lang].split(/ (?=(?:[^"]*"[^"]*")*[^"]*$)/).join(' OR ')})` : ''}`;
   const u = new URL('https://archive.org/advancedsearch.php');
   u.search = new URLSearchParams([['q', q], ...['identifier', 'title', 'creator', 'year', 'language', 'volume', 'imagecount'].map((f) => ['fl[]', f]), ['rows', many], ['page', Math.floor(from / many) + 1], ['output', 'json']]);
   const { response } = await json(u, signal);

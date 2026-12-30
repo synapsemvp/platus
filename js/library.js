@@ -141,7 +141,7 @@ async function namePages(meta, doc) {
 }
 
 /** A text or an EPUB becomes a book: → { meta, pdf, cover (Blobs), made (what it is kept with) }. */
-async function makeBook(file, buf, fingerprint, step) {
+export async function makeBook(file, buf, fingerprint, step) {
   const choice = newChoice();
   const src = new Blob([buf], { type: /\.epub$/i.test(file.name) ? 'application/epub+zip' : 'text/plain' });
   const made = await typeset({ key: fingerprint, file: { name: file.name, bytes: buf }, choice, cover: true }, step);

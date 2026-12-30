@@ -181,6 +181,6 @@ export class RoomUI {
     const app = this.app;
     choose($('lp-wall'), 'wall', app.theme);
     const m = app.shelf && app.reader ? app.currentMeta() : null;
-    for (const w of WALLS) $('lp-wall').querySelector(`[data-wall="${w.key}"]`).style.background = w.bg || (m ? themePalette(m.look).bg : '#3a4a3f');
+    for (const w of WALLS) $('lp-wall').querySelector(`[data-wall="${w.key}"]`).style.background = w.wood || w.bg || (m ? themePalette(m.look).bg : '#3a4a3f');
   }
 }

@@ -17,6 +17,7 @@ import { TypeUI } from './ui-type.js';
 import { CatalogueUI } from './ui-catalogue.js';
 import { DicUI } from './ui-dic.js';
 import { CartelaUI } from './ui-cartela.js';
+import { GratisUI } from './ui-gratis.js';
 import { papelDosMenus } from './papelui.js';
 
 // what opens from a button, and that button
@@ -40,6 +41,7 @@ export class UI {
     this.initBook();
     this.initDic();
     this.initCartela();
+    this.initGratis();
   }
 
   bind() {
@@ -233,6 +235,7 @@ export class UI {
     if (!on) delete this.body.dataset.tool;
     this.closePopovers();
     $('tray').hidden = !on;
+    this.visitando?.(on);
     this.syncName();
     this.syncProgress();
     this.lasting = on; // (a book just opened: the bars wait for the first page you turn)
@@ -477,7 +480,7 @@ export class UI {
   }
 }
 
-for (const part of [ShelfUI, RoomUI, InkUI, PanelUI, BookUI, TypeUI, CatalogueUI, DicUI, CartelaUI]) {
+for (const part of [ShelfUI, RoomUI, InkUI, PanelUI, BookUI, TypeUI, CatalogueUI, DicUI, CartelaUI, GratisUI]) {
   const props = Object.getOwnPropertyDescriptors(part.prototype);
   delete props.constructor;
   Object.defineProperties(UI.prototype, props);

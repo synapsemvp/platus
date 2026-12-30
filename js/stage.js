@@ -259,9 +259,12 @@ void main() {
     // On the wall behind them the books throw one broad soft shadow, as a full row does: no slips of light through the
     // chinks between them, or through the place the book you look at came out of.
     bool wall = lies < 0.5 && p.z < ground.x + 0.5; // (not on a board's front edge)
-    vec4 C = wall && B.y > 0.0 && B.x < 100.0 ? vec4(B.xy + vec2(0.6, 0.6 + 6.0 * smoothstep(0.5, 1.0, abs(A.z))), B.zw) : B;
-    if (has0 && B.y > 0.0) of0 = min(vec4(1.0), of0 + covers(A, C, p, normalize(d0.xz), atan(d0.y, length(d0.xz)), vec2(clamp((wall ? 5.0 : 2.2) * flameP[0].w / l0, 0.05, 0.5)), length(d0.xz)));
-    if (has1 && B.y > 0.0) of1 = min(vec4(1.0), of1 + covers(A, beamOn > 0.5 ? B : C, p, normalize(d1.xz), atan(d1.y, length(d1.xz)), vec2(clamp((beamOn > 0.5 ? 1.0 : wall ? 5.0 : 2.2) * flameP[1].w / l1, 0.02, 0.5)), length(d1.xz)));
+    // Penumbra e expansão uniformes entre livro de frente, lombadas vizinhas, prateleira e fundo
+    vec4 C = wall && B.y > 0.0 && B.x < 100.0 ? vec4(B.xy + vec2(0.35, 0.7), B.zw) : B;
+    float pen0 = clamp((wall ? 2.6 : 2.3) * flameP[0].w / max(l0, 0.5), 0.06, 0.34);
+    float pen1 = clamp((beamOn > 0.5 ? 1.0 : wall ? 2.6 : 2.3) * flameP[1].w / max(l1, 0.5), 0.02, 0.34);
+    if (has0 && B.y > 0.0) of0 = min(vec4(1.0), of0 + covers(A, C, p, normalize(d0.xz), atan(d0.y, length(d0.xz)), vec2(pen0), length(d0.xz)));
+    if (has1 && B.y > 0.0) of1 = min(vec4(1.0), of1 + covers(A, beamOn > 0.5 ? B : C, p, normalize(d1.xz), atan(d1.y, length(d1.xz)), vec2(pen1), length(d1.xz)));
     if (ground.w > 0.0 && lies > 0.5) {
       float w = dot(covers(A, B, p, ar, er, ground.z > 0.5 ? vec2(0.06, 0.05) : vec2(0.14, 0.1), 1e4), vec4(0.25)); // (wood is less smooth than the paper sweep)
       mir += vec4(boxC[i] * w, w);
@@ -276,8 +279,16 @@ void main() {
   // (under a board the wall still has what the room's floor and furniture send back up)
   if (ground.z < 0.5 && n.z > 0.5 && lies < 0.5) for (int i = 0; i < ${FLOORS}; i++) if (p.y < floors[i] - 0.3) { float d = floors[i] - p.y; share += 0.15 * smoothstep(0.3, 6.0, d) * exp(-d / 30.0) * dot(ok, vec4(0.25)); }
   vec2 lamps = vec2(0.0);
-  if (has0) lamps.x = softCos(dot(n, d0) / l0, 0.05) / (l0 * l0) * (1.0 - dot(of0, vec4(0.25))) * touch;
-  if (has1) lamps.y = softCos(dot(n, d1) / l1, 0.05) / (l1 * l1) * (1.0 - dot(of1, vec4(0.25))) * touch;
+  if (has0) {
+    float occ0 = dot(of0, vec4(0.25));
+    occ0 = mix(occ0, smoothstep(0.0, 1.0, occ0), 0.45);
+    lamps.x = softCos(dot(n, d0) / l0, 0.05) / (l0 * l0) * (1.0 - occ0) * touch;
+  }
+  if (has1) {
+    float occ1 = dot(of1, vec4(0.25));
+    occ1 = mix(occ1, smoothstep(0.0, 1.0, occ1), 0.45);
+    lamps.y = softCos(dot(n, d1) / l1, 0.05) / (l1 * l1) * (1.0 - occ1) * touch;
+  }
   if (mir.a > 0.0) mir.rgb /= mir.a;
   // satin mirrors most at a grazing look
   mir.a = min(1.0, mir.a) * ground.w * pow(1.0 - abs(v.y), 5.0) * smoothstep(ground.y > 1e3 ? 34.0 : 1e3, 4.0, p.z - ground.x - ${SWEEP.toFixed(1)});

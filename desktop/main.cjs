@@ -6,8 +6,8 @@ const { createHash, randomUUID } = require('node:crypto');
 const { createReadStream, readFileSync, writeFileSync, statSync } = require('node:fs');
 const { readFile } = require('node:fs/promises');
 const path = require('node:path');
-const { Readable } = require('node:stream');
-const { fileURLToPath } = require('node:url');
+const { Readable, PassThrough } = require('node:stream');
+const { fileURLToPath, pathToFileURL } = require('node:url');
 
 // Everyone's library is stored under this origin. Changing it would leave every book behind.
 const ORIGIN = 'app://folio';
@@ -36,6 +36,75 @@ let win = null;
 let policy = '';
 let waiting = []; // files to open once there is a window that can
 const lent = new Map(); // the files on disk the page may read, once each: token → path
+let gratuitosHandler = null;
+
+async function getGratuitos() {
+  if (gratuitosHandler) return gratuitosHandler;
+  const mod = await import(pathToFileURL(path.join(WEB, 'servidor', 'gratuitos.mjs')).href);
+  gratuitosHandler = mod.rotasGratuitas(path.join(app.getPath('userData'), 'gratuitos-cache'));
+  return gratuitosHandler;
+}
+
+/** Adapta rotasGratuitas (req, res, url) para um Response Web dentro do protocolo app://folio (sem porta local nem firewall). */
+async function serveGratuitos(request, url) {
+  const falha = (status, erro) => Object.assign(new Error(erro), { status });
+  const headers = {};
+  request.headers.forEach((v, k) => (headers[k.toLowerCase()] = v));
+  const req = { method: request.method, headers };
+  let resolved = false;
+  let resolveRes;
+  const responsePromise = new Promise((ok) => (resolveRes = ok));
+  const stream = new PassThrough();
+  let status = 200;
+  let resHeaders = {};
+  const finishHeaders = (s = status, h = resHeaders) => {
+    if (resolved) return;
+    resolved = true;
+    status = s;
+    resHeaders = h;
+    resolveRes(new Response(Readable.toWeb(stream), { status, headers: resHeaders }));
+  };
+  stream.writeHead = (s, h = {}) => {
+    finishHeaders(s, h);
+    return stream;
+  };
+  const origEnd = stream.end.bind(stream);
+  stream.end = (chunk, ...rest) => {
+    finishHeaders(status, resHeaders);
+    return origEnd(chunk, ...rest);
+  };
+  const json = (r, data) => {
+    const body = Buffer.from(JSON.stringify(data));
+    r.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'content-length': String(body.length) });
+    r.end(body);
+  };
+  try {
+    const handler = await getGratuitos();
+    handler(req, stream, url, { json, falha }).then(
+      (handled) => {
+        if (!handled) {
+          finishHeaders(404, { 'content-type': 'application/json; charset=utf-8' });
+          origEnd(JSON.stringify({ erro: 'Não encontrado' }));
+        }
+      },
+      (err) => {
+        const s = err.status || 502;
+        if (!resolved) {
+          finishHeaders(s, { 'content-type': 'application/json; charset=utf-8' });
+          origEnd(JSON.stringify({ erro: err.message || 'Erro ao consultar livros gratuitos' }));
+        } else {
+          stream.destroy(err);
+        }
+      },
+    );
+    return await responsePromise;
+  } catch (err) {
+    return new Response(JSON.stringify({ erro: err.message || 'Serviço indisponível' }), {
+      status: err.status || 500,
+      headers: { 'content-type': 'application/json; charset=utf-8' },
+    });
+  }
+}
 
 // ------------------------------------------------------------------ the app's files
 
@@ -63,6 +132,7 @@ async function serve(request) {
   const none = new Response('Not found', { status: 404 });
   const url = new URL(request.url);
   if (url.host !== 'folio') return none;
+  if (url.pathname.startsWith('/api/gratuitos')) return serveGratuitos(request, url);
   if (url.pathname.startsWith('/.open/')) {
     const token = url.pathname.slice('/.open/'.length);
     const file = lent.get(token);
@@ -177,7 +247,7 @@ function createWindow() {
     minHeight: 480,
     show: false,
     title: 'Platus',
-    backgroundColor: '#e6e3db',
+    backgroundColor: '#211710',
     autoHideMenuBar: true,
     icon: process.platform === 'linux' ? path.join(WEB, 'icons/icon-512.png') : undefined,
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false },

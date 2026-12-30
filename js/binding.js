@@ -310,18 +310,20 @@ void main() {
 #endif
 #ifdef GROUND
   vec4 books = vec4(0.0);
-  if (N.y > 0.05) {
+  float isWall = step(0.5, N.z) * step(vP.z, ground.x + 1.2);
+  if (N.y > 0.05 || isWall > 0.5) {
     vec2 at = vClip.xy / vClip.w * 0.5 + 0.5;
     float px = 0.8 / float(textureSize(tShare, 0).y);
-    for (int i = 0; i < 3; i++) if (abs(at.y - lips[i].x) < px) at.y = lips[i].x + px; // (the board's front edge is crisp)
+    if (N.y > 0.05) for (int i = 0; i < 3; i++) if (abs(at.y - lips[i].x) < px) at.y = lips[i].x + px; // (the board's front edge is crisp)
     vec4 lay = texture2D(tShare, at);
     vec3 l0 = flameC[0] * (lay.g / 400.0);
     vec3 l1 = flameC[1].x + flameC[1].z > 0.0 ? flameC[1] * (lay.b / 400.0) * lampWay(vP) : vec3(0.0);
     vec3 on = levels * lay.r + (beamOn > 0.5 ? folioLamp(l0) + l1 : folioLamp(l0 + l1));
     float up = smoothstep(0.1, 0.9, N.y);
-    glint *= mix(1.0, min(1.0, (on.r + 1e-3) / (E.r + 1e-3)), up);
-    E = mix(E, on, up);
-    books = vec4(texture2D(tMirror, at).rgb * on, up * min(1.0, lay.a / max(1e-3, ground.w * pow(1.0 - abs(V.y), 5.0))));
+    float w = max(up, isWall);
+    glint *= mix(1.0, min(1.0, (on.r + 1e-3) / (E.r + 1e-3)), w);
+    E = mix(E, on, w);
+    if (up > 0.0) books = vec4(texture2D(tMirror, at).rgb * on, up * min(1.0, lay.a / max(1e-3, ground.w * pow(1.0 - abs(V.y), 5.0))));
   }
 #endif
   vec3 c = base * E;

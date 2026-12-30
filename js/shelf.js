@@ -13,7 +13,7 @@ import { PAGE_EDGE } from './bookmats.js';
 import { seedOf } from './years.js';
 import { coverPicture, printedTexture } from './textures.js';
 import { coverArt, spineArt } from './stamping.js';
-import { makeLabel, makePlank, labelText, PLANK_T } from './shelfdeco.js';
+import { makeBookcaseBack, makeLabel, makePlank, labelText, PLANK_T } from './shelfdeco.js';
 import { fromOf, leavesOf } from './leaves.js';
 import { flagsOf, shelfFlagMesh, flagScreenBox, pickBox } from './markers.js';
 import { estado, materialMarcador, papelDe } from './papelavulso.js';
@@ -30,7 +30,7 @@ const SECTION_GAP = 2.6; // between sections of a row
 const S = SHELF_SCALE;
 export const BASE_Y = -9.35; // the plank's top: books stand on it
 export const ROW_SPACING = 24.5; // shelf to shelf in the bookcase
-const FRONT_Z = SHELF_Z + FACE_PULL + 0.55; // the plank's front edge, just in front of a face-out cover
+const FRONT_Z = SHELF_Z + FACE_PULL + 5.2; // prateleira funda para livros + castiçal da vela apoiado nela
 const BACK_Z = SHELF_Z - 14.2;
 const LABEL_H = 0.92;
 
@@ -73,6 +73,8 @@ export class Shelf {
     this.ghosts = [];
     this.raycaster = new THREE.Raycaster();
     this.plankStyle = 'none';
+    this.bookcaseBack = makeBookcaseBack(app, BACK_Z);
+    this.group.add(this.bookcaseBack);
     this.rowSpacing = ROW_SPACING;
     this.dark = false;
     this.lift = null;
@@ -531,12 +533,12 @@ export class Shelf {
     const z = SHELF_Z + FACE_PULL;
     F.M.makeScale(S, S, S).setPosition(cameraBase.x, BASE_Y, z);
     F.foot = (l, side) => {
-      // well in front of the book, beside its cover, never past the edge of the screen; with planks, on a table before the
-      // shelf, its foot just under the bottom of the screen
-      const out = this.standing ? 11 : 12;
+      // Na estante 3D de linha única, a vela/lamparina apoia-se direto sobre a prateleira de madeira ao lado do livro
+      const onLedge = this.mode === 'row';
+      const out = this.standing ? 11 : onLedge ? 3.4 : 12;
       const half = (Math.tan((camera.fov * Math.PI) / 360) * (cameraBase.z - z - out * S)) / S;
       const x = Math.min(8.3 + 1.6 * l.foot, (half * width) / height - l.foot - 0.6);
-      return F.at.set(side * x, this.standing ? 0 : (cameraBase.y - BASE_Y) / S - half - 0.7, out);
+      return F.at.set(side * x, onLedge ? 0 : (cameraBase.y - BASE_Y) / S - half - 0.7, out);
     };
     return F;
   }
@@ -756,6 +758,19 @@ export class Shelf {
   // ------------------------------------------------------------------ frame
   update(dt, force = false) {
     let moving = force;
+    // Atualiza o tingimento e visibilidade da estante 3D conforme a cor escolhida e o estado de leitura
+    if (this.bookcaseBack) {
+      const reading = !!(this.app.reader && this.app.reader.isOpen && this.app.stage && this.app.stage.uniforms.strength.value < 0.02);
+      this.bookcaseBack.visible = !reading;
+    }
+    if (this.app.palette) {
+      const { wood, back } = this.app.palette;
+      if (this.bookcaseBack?.userData.woodMat) this.bookcaseBack.userData.woodMat.uniforms.tint.value.copy(back);
+      for (const row of this.rows) {
+        const wm = row.deco?.plank?.userData.woodMat;
+        if (wm) wm.uniforms.tint.value.copy(wood);
+      }
+    }
     // the bookcase eases to its shelf
     if (!this.rowDragging) {
       const before = this.rowPos;
@@ -860,7 +875,7 @@ export class Shelf {
     const sweep = this.standing;
     const ledge = sweep || planks.length ? 0 : PLANK_T; // (a bookcase without planks: its boards come out of the wall)
     if (ledge) for (const y of rows) board(y, ledge);
-    app.stage.lay(sweep ? [...lamps, ...all] : all);
+    app.stage.lay(this.mode === 'row' ? [...lamps, ...all] : all);
     rows.sort((a, b) => Math.abs(a - BASE_Y) - Math.abs(b - BASE_Y));
     app.stage.stand({ rows, sweep, back: sweep ? SHELF_Z : BACK_Z - 0.4, front: FRONT_Z, mirror: sweep ? 0.6 : planks.length ? 1 : 0, ledge });
   }

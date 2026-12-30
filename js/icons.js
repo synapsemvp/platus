@@ -103,6 +103,22 @@ export const ICON = {
       `<rect x="11" y="17.8" width="10" height="4.4" rx=".8" fill="#fbf2da" stroke="#3a2818" stroke-width=".8"/>` +
       `<line x1="12.8" y1="20" x2="19.2" y2="20" stroke="#7d6242" stroke-width="1" stroke-linecap="round"/>`,
   ),
+  gratis: svg(
+    `${defs('wood', 'brass', 'leatherRed', 'leatherBlue', 'leatherGreen')}${sh(16, 28, 12.4, 1.4, 0.24)}` +
+      `<rect x="4" y="5.5" width="24" height="21.5" rx="1.4" fill="#3a2416" ${st}/>` +
+      `<path d="M2.8 6.2h26.4l-1.2-2.2H4z" fill="url(#p-wd)" ${st}/>` +
+      `<rect x="5.6" y="7.6" width="20.8" height="8" rx=".4" fill="#21140c"/>` +
+      `<rect x="5.6" y="17.2" width="20.8" height="8" rx=".4" fill="#21140c"/>` +
+      miniBook(6.6, 8.6, 3.8, 7, 'url(#p-lr)') +
+      miniBook(11, 9.2, 3.6, 6.4, 'url(#p-lb)') +
+      miniBook(15.2, 8.2, 4.2, 7.4, 'url(#p-lg)') +
+      miniBook(20.1, 9.4, 4.2, 6.2, 'url(#p-br)', '#4a3114') +
+      miniBook(6.8, 18.2, 4.4, 7, 'url(#p-lb)') +
+      miniBook(11.8, 19, 3.8, 6.2, 'url(#p-lr)') +
+      miniBook(16.2, 18.4, 4.2, 6.8, 'url(#p-wd)') +
+      miniBook(21, 18.8, 3.9, 6.4, 'url(#p-lg)') +
+      `<rect x="4" y="15.4" width="24" height="2" fill="url(#p-wd)" ${st}/>`,
+  ),
   info: svg(
     `${defs('leatherBlue', 'brass')}${sh(16, 27.6, 10.2, 1.5)}` +
       `<circle cx="16" cy="15.5" r="10.8" fill="url(#p-br)" ${st}/>` +

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Platus</title>
 <meta name="description" content="Uma biblioteca pessoal para PDF, EPUB e texto: estante e leitor 3D com marca-texto, caneta e lápis, totalmente offline.">
-<meta name="theme-color" content="#e6e3db">
+<meta name="theme-color" content="#211710">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -18,7 +18,7 @@
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
 </head>
 <!-- .s: apenas na estante; .r: apenas com um livro aberto. Ícones e nomes: ui.js -->
-<body data-theme="light" data-mode="shelf">
+<body data-theme="oak" data-mode="shelf">
 <canvas id="stage" aria-label="Estante"></canvas>
 
 <header id="bar">
@@ -38,6 +38,20 @@
   </div>
 </header>
 
+<!-- biblioteca digital de livros gratuitos (js/biblioteca.js, js/ui-gratis.js) -->
+<div id="bib" hidden>
+  <div id="bib-topo">
+    <button type="button" class="ib" id="bib-voltar" data-i="left" data-n="Voltar para a estante"></button>
+    <select class="ib" id="bib-lingua" aria-label="Idioma dos livros"><option value="pt">PT</option><option value="en">EN</option><option value="es">ES</option><option value="fr">FR</option><option value="de">DE</option><option value="it">IT</option><option value="la">LA</option><option value="grc">GRC</option><option value="">∗</option></select>
+  </div>
+  <form id="bib-busca" role="search"><input type="search" id="f-free" aria-label="Título ou autor" placeholder="Título ou autor" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><span class="n" aria-live="polite"></span><button type="button" id="bib-limpa" data-i="close" data-n="Limpar busca"></button></form>
+  <p id="bib-nome" aria-live="polite"></p>
+  <p id="bib-aviso" aria-live="polite" hidden></p>
+  <section id="bib-ficha" hidden></section>
+  <nav id="bib-temas" aria-label="Temas"></nav>
+</div>
+<div id="bib-veu"></div>
+
 <div id="finder" role="group" aria-label="Resultados encontrados" hidden>
   <button type="button" class="ib" id="find-prev" data-i="left" data-n="Anterior"></button>
   <button type="button" id="find-what"></button>
@@ -47,6 +61,7 @@
 
 <section id="empty" hidden>
   <button type="button" id="empty-add" data-i="plus" data-n="Adicionar livros"></button>
+  <button type="button" class="btn" id="empty-livre"><span data-i="gratis"></span>Visitar a biblioteca digital</button>
   <button type="button" class="btn" id="empty-folder">Adicionar uma pasta</button>
   <button type="button" class="btn" id="empty-catalogue">Catálogo</button>
 </section>
@@ -79,6 +94,7 @@
 <div id="read-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Progresso de leitura" hidden><div><i></i></div><span>0%</span></div>
 
 <div class="pop menu" id="add-menu" role="menu" hidden tabindex="-1">
+  <button type="button" role="menuitem" id="add-free"><span data-i="gratis"></span>Biblioteca digital</button>
   <button type="button" role="menuitem" id="add-catalogue"><span data-i="globe"></span>Catálogo</button>
   <button type="button" role="menuitem" id="add-files"><span data-i="file"></span>Arquivos</button>
   <button type="button" role="menuitem" id="add-folder-btn"><span data-i="folder"></span>Uma pasta, como estante</button>
@@ -97,7 +113,7 @@
   <div id="lp-more"></div>
   <div class="line" id="lp-page"><div id="lp-day"></div><button type="button" class="ib toggle" id="lp-dark" data-i="moon" data-n="Páginas escuras" aria-pressed="false"></button></div>
   <div class="room">
-    <div class="swatches" id="lp-wall" role="radiogroup" aria-label="Parede"></div>
+    <div class="swatches" id="lp-wall" role="radiogroup" aria-label="Cor da estante"></div>
   </div>
 </div>
 
@@ -128,6 +144,7 @@
 </aside>
 
 <button type="button" id="flag-tip" hidden></button>
+<button type="button" id="leva" hidden>Levar para minha estante</button>
 <div id="toast" role="status" aria-live="polite"><span></span><i></i></div>
 <div id="drop" hidden><span data-i="plus"></span></div>
 <input type="file" id="file-input" accept="application/pdf,.pdf,application/epub+zip,.epub,text/plain,.txt,.md,text/xml,.xml,.json,.gz" multiple hidden>
