@@ -48,10 +48,28 @@ function tx(storeNames, mode, fn) {
       new Promise((resolve, reject) => {
         const t = db.transaction(storeNames, mode);
         let result;
-        Promise.resolve(fn(t)).then((r) => (result = r));
-        t.oncomplete = () => resolve(result);
-        t.onerror = () => reject(t.error);
-        t.onabort = () => reject(t.error || new Error('transaction aborted'));
+        let settled = false;
+        const fail = (err) => {
+          if (settled) return;
+          settled = true;
+          try {
+            t.abort();
+          } catch {}
+          reject(err);
+        };
+        try {
+          Promise.resolve(fn(t)).then((r) => (result = r), fail);
+        } catch (err) {
+          fail(err);
+        }
+        t.oncomplete = () => {
+          if (!settled) {
+            settled = true;
+            resolve(result);
+          }
+        };
+        t.onerror = () => fail(t.error);
+        t.onabort = () => fail(t.error || new Error('transaction aborted'));
       }),
   );
 }

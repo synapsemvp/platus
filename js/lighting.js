@@ -103,7 +103,7 @@ export class Lighting {
 
   /** At start-up: the room light that was on last time comes back on. */
   restore() {
-    this.dayMoved = this.store.day < 1;
+    this.dayMoved = true;
     if (!this.store.room) return;
     this.stand(this.source(this.store.room));
     this.source(this.store.room).start(Infinity);
@@ -261,8 +261,10 @@ export class Lighting {
     const lit = this.active;
     // from the shelf to the table with the book, and back
     const goal = app.reader.isOpen && app.reader.phase !== 'closing' ? 1 : 0;
+    const prevAt = this.at;
     if (!lit.length) this.at = goal; // (the next light lit starts where it belongs, no glide)
     else if (this.at !== goal) this.at = clamp(this.at + (goal ? dt : -dt) / 1.1, 0, 1);
+    if (!lit.length && this.at !== prevAt) this.dayMoved = true;
     let fps = 0;
     for (const s of lit) if (s.update(dt)) fps = Math.max(fps, s.fps);
     if (this.at !== goal) fps = 30;
@@ -433,6 +435,17 @@ export class Lighting {
       const k = s.power * lerp(s.shelfK, 1, e1) * (s.scale * (s.far || 1)) ** 2;
       C.set(s.color.r * k, s.color.g * k, s.color.b * k);
     });
+    // Modo sem luz na estante: leve iluminação quente de galeria vinda do alto do nicho (entra suavemente quando não há vela/lâmpada e desliga ao abrir um livro)
+    const slot0Free = !slots[0] || !slots[0].placed || slots[0].level <= 0.002;
+    const shelfGlow = this.at < 0.5 && slot0Free ? day * (1 - clamp(lamp, 0, 1)) : 0;
+    if (shelfGlow > 0.001) {
+      const P0 = R.flameP.value[0];
+      if (Math.abs(P0.x) > 0.01 || Math.abs(P0.y - 14.5) > 0.01 || Math.abs(P0.z + 16.5) > 0.01 || Math.abs(P0.w - 13) > 0.01) {
+        P0.set(0, 14.5, -16.5, 13);
+        moved = true;
+      }
+      R.flameC.value[0].set(320 * shelfGlow, 238 * shelfGlow, 150 * shelfGlow);
+    }
     // (the ground's light is worked out for the levels there are, and for the lamps that burn)
     const now = [R.dome.value.y, R.key.value.y, R.flameC.value[0].x > 0 ? 1 : 0, R.flameC.value[1].x > 0 ? 1 : 0];
     if (!this.laid || now.some((v, i) => Math.abs(v - this.laid[i]) > 0.0015)) {
@@ -450,6 +463,7 @@ export class Lighting {
 
     // what the lamps light up round them, for whatever mirrors it (room.js)
     const glow = roomUniforms.roomGlow.value.set(0, 0, 0);
-    slots.forEach((s, i) => s && s.placed && !s.beam && glow.addScaledVector(R.flameC.value[i], 1 / 3000));
+    if (shelfGlow > 0.001) glow.set(0.065 * shelfGlow, 0.048 * shelfGlow, 0.026 * shelfGlow);
+    else slots.forEach((s, i) => s && s.placed && !s.beam && glow.addScaledVector(R.flameC.value[i], 1 / 3000));
   }
 }

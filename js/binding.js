@@ -165,6 +165,9 @@ uniform vec3 levels;
 uniform vec4 ground;
 uniform vec2 lips[3];
 #endif
+#ifdef NICHE_CLIP
+uniform float nicheHalf;
+#endif
 vec2 brdf(float f0, float r, float nv) { // the share of the room a surface mirrors (Karis)
   vec4 q = r * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04);
   float a = min(q.x * q.x, exp2(-9.28 * nv)) * q.x + q.y;
@@ -172,6 +175,10 @@ vec2 brdf(float f0, float r, float nv) { // the share of the room a surface mirr
   return vec2(ab.x, ab.y);
 }
 void main() {
+#ifdef NICHE_CLIP
+  float nicheEdge = nicheHalf - abs(vP.x);
+  if (nicheEdge < 0.0) discard;
+#endif
   vec3 N = normalize(vN);
   if (!gl_FrontFacing) N = -N;
   vec3 V = normalize(cameraPosition - vP);
@@ -303,6 +310,9 @@ void main() {
   vec3 E = roomLightAt(vP, n, N, V, max(rough, 0.3), gate, glint);
   float keep = 1.0 - vOcc;
   E *= keep;
+#ifdef NICHE_CLIP
+  E *= mix(0.24, 1.0, smoothstep(0.0, 1.6, nicheEdge));
+#endif
 #ifdef BY_THE_PAGE
   float strong = max(E.r, max(E.g, E.b));
   E = folioAdapt(E);
@@ -313,8 +323,8 @@ void main() {
   float isWall = step(0.5, N.z) * step(vP.z, ground.x + 1.2);
   if (N.y > 0.05 || isWall > 0.5) {
     vec2 at = vClip.xy / vClip.w * 0.5 + 0.5;
-    float px = 0.8 / float(textureSize(tShare, 0).y);
-    if (N.y > 0.05) for (int i = 0; i < 3; i++) if (abs(at.y - lips[i].x) < px) at.y = lips[i].x + px; // (the board's front edge is crisp)
+    float px = 1.5 / float(textureSize(tShare, 0).y);
+    if (N.y > 0.05) for (int i = 0; i < 3; i++) if (at.y < lips[i].x + px && at.y > lips[i].x - px * 3.0) at.y = lips[i].x + px; // (the board's front edge is crisp)
     vec4 lay = texture2D(tShare, at);
     vec3 l0 = flameC[0] * (lay.g / 400.0);
     vec3 l1 = flameC[1].x + flameC[1].z > 0.0 ? flameC[1] * (lay.b / 400.0) * lampWay(vP) : vec3(0.0);
@@ -356,7 +366,7 @@ void main() {
  * @param block    the page block's edges, browned and soiled
  * @param byThePage it lies on the open book: beside a lamp the eye adjusts to it as to the page
  */
-export function makeSkin({ binding = null, color = 0xffffff, map = null, stamped = false, repeat = [1, 1], face = [16, 24], rough = 0.8, gloss = 0.6, metal = 0, wear = false, tinted = false, opacity = 1, gates = OPEN, ground = null, byThePage = false, part = -1, block = false } = {}) {
+export function makeSkin({ binding = null, color = 0xffffff, map = null, stamped = false, repeat = [1, 1], face = [16, 24], rough = 0.8, gloss = 0.6, metal = 0, wear = false, tinted = false, opacity = 1, gates = OPEN, ground = null, byThePage = false, part = -1, block = false, niche = false } = {}) {
   const u = {
     ...roomUniforms,
     ...roomLight,
@@ -375,7 +385,7 @@ export function makeSkin({ binding = null, color = 0xffffff, map = null, stamped
     ...(part >= 0 && { years: { value: new THREE.Vector4(0, 0, 0, part) }, dye: { value: new THREE.Color(color) }, leather: { value: 0 }, cords: { value: new THREE.Vector4() }, tScuff: scuffs }),
     ...(block && { past: { value: new THREE.Vector4(0, 0, 0, 1) }, page: { value: new THREE.Vector3(15, 22, 0) } }),
   };
-  const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, defines: { ...(tinted && { TINTED: 1 }), ...(stamped && { STAMPED: 1 }), ...(ground && { GROUND: 1 }), ...(byThePage && { BY_THE_PAGE: 1 }), ...(part >= 0 && { YEARS: 1 }), ...(block && { BLOCK: 1 }) }, transparent: opacity < 1, depthWrite: opacity >= 1 });
+  const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, defines: { ...(tinted && { TINTED: 1 }), ...(stamped && { STAMPED: 1 }), ...(ground && { GROUND: 1 }), ...(byThePage && { BY_THE_PAGE: 1 }), ...(part >= 0 && { YEARS: 1 }), ...(block && { BLOCK: 1 }), ...(niche && { NICHE_CLIP: 1 }) }, transparent: opacity < 1, depthWrite: opacity >= 1 });
   m.userData.wear = wear;
   Object.defineProperty(m, 'color', { get: () => u.tint.value }); // (as three's own materials have it)
   if (binding) setBindingKind(m, binding);

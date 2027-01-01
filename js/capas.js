@@ -141,7 +141,8 @@ export class Capas {
         // Modo navegador: consulta primeiro o metadata (sempre com CORS *) para só baixar capas que existem.
         const ia = de === 'gutenberg' ? archiveIdDeGutenberg(qual) : de === 'archive' ? qual : null;
         if (!ia) return this.nenhuma(id);
-        const { result = [] } = await (await fetchCors(`https://archive.org/metadata/${encodeURIComponent(ia)}/files`)).json();
+        const meta = await (await fetchCors(`https://archive.org/metadata/${encodeURIComponent(ia)}/files`)).json();
+        const result = Array.isArray(meta?.result) ? meta.result : [];
         const img =
           result.find((f) => /\.cover\.medium\.(?:jpe?g|png)$/i.test(f.name || '')) ||
           result.find((f) => /\/images\/cover[^/]*\.(?:jpe?g|png)$/i.test(f.name || '') || /^cover\.(?:jpe?g|png)$/i.test(f.name || '')) ||
@@ -181,7 +182,7 @@ export class Capas {
     if (STANDARD.test(id)) return true;
     if (!!this.de(id) && !/:/.test(id)) return true;
     const m = /^gutenberg:(.*)$/.exec(id);
-    return !!(m && archiveIdDeGutenberg(m[1]));
+    return !!(m && this.de(id) !== null && archiveIdDeGutenberg(m[1]));
   }
 
   /** A imagem em alta resolução para o livro na mão; null quando só houver a miniatura. */
@@ -197,7 +198,8 @@ export class Capas {
       const ia = archiveIdDeGutenberg(gut[1]);
       if (ia) {
         try {
-          const { result = [] } = await (await fetchCors(`https://archive.org/metadata/${encodeURIComponent(ia)}/files`)).json();
+          const meta = await (await fetchCors(`https://archive.org/metadata/${encodeURIComponent(ia)}/files`)).json();
+        const result = Array.isArray(meta?.result) ? meta.result : [];
           const img = result.find((f) => /\/images\/cover[^/]*\.(?:jpe?g|png)$/i.test(f.name || '') || /^cover\.(?:jpe?g|png)$/i.test(f.name || ''));
           if (img) blob = await fetchCors(`https://archive.org/cors/${encodeURIComponent(ia)}/${img.name.split('/').map(encodeURIComponent).join('/')}`).then((r) => r.blob());
         } catch {

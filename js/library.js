@@ -10,6 +10,7 @@ import { fromFor, realPage, startOf } from './leaves.js';
 import { readsLeft, turnAround } from './turned.js';
 import * as store from './store.js';
 import { COVER_V, analyseCover, coverCut, judgeCover } from './cover.js';
+import { telaGerada } from './capas.js';
 import { loadPdf } from './pdfcrypt.js';
 import { coverOf, isText, newChoice, printOf, saidOf, typeset } from './textbook.js';
 
@@ -151,8 +152,9 @@ export async function makeBook(file, buf, fingerprint, step) {
     const m = await readMeta(doc, file.name);
     const id = newId();
     const title = made.about.title || m.title;
-    // its own cover, or its title page for want of one (the board is stamped then)
-    const own = await coverOf(made);
+    // its own cover, or its title page for want of one (the board is stamped then); descarta capas geradas automaticamente do Gutenberg
+    let own = await coverOf(made);
+    if (own && telaGerada(own)) own = null;
     const inner = made.rtl ? made.pages : Math.min(made.pages, made.front > 2 ? 3 : 1);
     const cover = own || (await renderPageToCanvas(doc, inner, 1024, Math.round(1024 / m.aspect)));
     const analysis = analyseCover(cover);

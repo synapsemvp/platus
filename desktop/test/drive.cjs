@@ -49,6 +49,7 @@ async function open(app, ...files) {
   const browser = await until('the app to start', () => chromium.connectOverCDP(`http://127.0.0.1:${PORT}`));
   const page = await until('the window', async () => browser.contexts()[0].pages().find((p) => p.url() === 'app://folio/'));
   // every line it says, from the start: one soon takes the place of another
+  await page.waitForSelector('#toast', { state: 'attached' });
   await page.evaluate(() => {
     window.said = [];
     const line = document.getElementById('toast');

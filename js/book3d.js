@@ -582,21 +582,21 @@ export function makeBookMaterials(look, tex, shared, d, paper) {
   const color = new THREE.Color(look.cloth);
   const gates = makeGates();
   const face = [d.Wc, d.Hc];
-  const cover = makeSkin({ binding: kind, color, face, stamped: true, wear: true, part: 0, gates });
-  const back = makeSkin({ binding: kind, color, face, wear: true, part: 1, gates });
-  const inner = makeSkin({ binding: kind, color, face, gates });
-  const edges = makeSkin({ binding: kind, color, face: [3, d.Hc], part: 3, gates });
+  const cover = makeSkin({ binding: kind, color, face, stamped: true, wear: true, part: 0, gates, niche: true });
+  const back = makeSkin({ binding: kind, color, face, wear: true, part: 1, gates, niche: true });
+  const inner = makeSkin({ binding: kind, color, face, gates, niche: true });
+  const edges = makeSkin({ binding: kind, color, face: [3, d.Hc], part: 3, gates, niche: true });
   // the boards' edges are often seen exactly edge-on: depth on such a sliver is ill-conditioned and would poke a
   // hairline through the spine — push it back
   edges.polygonOffset = true;
   edges.polygonOffsetFactor = 4;
   edges.polygonOffsetUnits = 4;
-  const spine = makeSkin({ binding: kind, face: [d.arc, d.Hc], stamped: true, wear: true, part: 2, gates });
+  const spine = makeSkin({ binding: kind, face: [d.arc, d.Hc], stamped: true, wear: true, part: 2, gates, niche: true });
   spine.uniforms.dye.value.copy(color);
   spine.userData.size = [d.Hc, d.T + 0.35];
   raiseCords(spine, look);
   setBindingArt(spine, tex.spine);
-  const headband = makeSkin({ map: headbandTexture(color), rough: 0.5, gates });
+  const headband = makeSkin({ map: headbandTexture(color), rough: 0.5, gates, niche: true });
   return { cover, back, cloth: edges, endpaper: inner, spine, headband, edge: blockMaterial(shared, paper, gates), gates };
 }
 
@@ -611,7 +611,7 @@ function blockMaterial(shared, r, gates) {
   const gilt = r.edge === 'gilt';
   // (the picture of the edges is as bright as 0.74 on average)
   const color = gilt ? new THREE.Color(0.86, 0.6, 0.24) : PAGE_EDGE.clone().multiply(r.edgeColor);
-  return makeSkin({ map: shared.edges, color: color.multiplyScalar(1 / 0.74), rough: gilt ? 0.35 : 0.9, gloss: 0.3, metal: gilt ? 0.8 : 0, block: true, gates });
+  return makeSkin({ map: shared.edges, color: color.multiplyScalar(1 / 0.74), rough: gilt ? 0.35 : 0.9, gloss: 0.3, metal: gilt ? 0.8 : 0, block: true, gates, niche: true });
 }
 
 /** A book's age and wear on its outside and its page block. r: its paper (paper.resolvePaper); seed: years.seedOf. */

@@ -40,6 +40,7 @@ export const roomLight = {
   soles: { value: [new THREE.Vector4(), new THREE.Vector4()] }, // the widest thing at its foot: how wide, from, to (cm); and how wide it touches the ground
   there: { value: new THREE.Vector2() }, // how much of either lamp stands there
   feet: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }, // on the shelf's ground: where, and how large a centimetre is (0: not there)
+  nicheHalf: { value: 1e4 }, // meia largura interna do nicho da estante: recorta livros antes das paredes laterais
 };
 
 /** How many neighbours may stand in a book's light. */

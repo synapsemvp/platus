@@ -243,212 +243,483 @@ const swirl = (cx, cy, r, from, turns, dir, end = 0.12, n = 46) => {
   return pts;
 };
 
-function rosette(x, r, fine) {
-  if (!fine) {
-    for (let i = 0; i < 8; i++) {
-      petal(x, (i / 8) * TAU + TAU / 16, r * 0.24, r, r * 0.5);
-      x.fill();
-    }
-    dot(x, 0, 0, r * 0.15);
-    return;
-  }
-  const w = r * 0.014;
-  circle(x, r, w * 1.6);
-  circle(x, r * 0.955, w * 0.7);
-  beads(x, 72, r * 0.905, r * 0.0135);
-  circle(x, r * 0.855, w * 0.7);
-  const n = 16;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * TAU;
-    petal(x, a, r * 0.27, r * 0.82, r * 0.205);
-    x.lineWidth = w * 1.1;
-    x.stroke();
-    petal(x, a, r * 0.4, r * 0.7, r * 0.066);
-    x.fill();
-    petal(x, a + TAU / n / 2, r * 0.6, r * 0.835, r * 0.075);
-    x.fill();
-  }
-  circle(x, r * 0.255, w * 1.5);
-  circle(x, r * 0.2, w * 0.7);
+function star4(x, cx, cy, r, inner = 0.26) {
+  x.beginPath();
   for (let i = 0; i < 8; i++) {
-    petal(x, (i / 8) * TAU + TAU / 16, r * 0.045, r * 0.18, r * 0.07);
-    x.fill();
+    const a = (i / 8) * TAU - Math.PI / 2;
+    const d = i % 2 === 0 ? r : r * inner;
+    const px = cx + d * Math.cos(a);
+    const py = cy + d * Math.sin(a);
+    if (i) x.lineTo(px, py);
+    else x.moveTo(px, py);
   }
-  dot(x, 0, 0, r * 0.03);
+  x.closePath();
+  x.fill();
 }
 
-function key(x, r, fine) {
+function cornerRosette(x, r) {
+  for (let i = 0; i < 8; i++) {
+    petal(x, (i / 8) * TAU + TAU / 16, r * 0.24, r, r * 0.48);
+    x.fill();
+  }
+  dot(x, 0, 0, r * 0.15);
+}
+
+/** 1. Esfera armilar e astrolábio celeste (dark academia / astronomia clássica). */
+function astrolabe(x, r, fine) {
+  const w = r * 0.016;
   if (!fine) {
-    // two square keys, back to back
-    const s = r * 0.9;
+    circle(x, r * 0.86, r * 0.13);
     x.save();
-    x.lineJoin = 'miter';
-    x.lineWidth = r * 0.17;
-    for (const m of [-1, 1]) {
-      x.beginPath();
-      for (const [a, b] of [[0, -0.8], [1.08, -0.8], [1.08, 0.8], [0.3, 0.8], [0.3, -0.22], [0.72, -0.22], [0.72, 0.3]]) x.lineTo(m * a * s, b * s);
-      x.stroke();
-    }
+    x.rotate(-0.42);
+    x.beginPath();
+    x.ellipse(0, 0, r * 0.86, r * 0.34, 0, 0, TAU);
+    x.lineWidth = r * 0.11;
+    x.stroke();
+    x.beginPath();
+    x.moveTo(0, -r);
+    x.lineTo(0, r);
+    x.stroke();
     x.restore();
+    dot(x, 0, 0, r * 0.16);
     return;
   }
-  const w = r * 0.014;
-  circle(x, r, w * 1.6);
-  meander(x, round(r * 0.745, r * 0.185), 20, r * 0.026);
-  circle(x, r * 0.965, w * 0.7);
-  circle(x, r * 0.69, w * 0.7);
-  circle(x, r * 0.655, w * 1.4);
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * TAU + TAU / 24;
-    petal(x, a, r * 0.17, r * 0.6, r * 0.2);
-    x.lineWidth = w * 1.1;
+  // Anéis externos do meridiano com marcas de grau
+  circle(x, r * 0.88, w * 1.6);
+  circle(x, r * 0.81, w * 0.8);
+  for (let i = 0; i < 36; i++) {
+    const a = (i / 36) * TAU;
+    const long = i % 3 === 0 ? 0.81 : 0.835;
+    x.lineWidth = i % 3 === 0 ? w * 0.9 : w * 0.55;
+    x.beginPath();
+    x.moveTo(r * long * Math.cos(a), r * long * Math.sin(a));
+    x.lineTo(r * 0.88 * Math.cos(a), r * 0.88 * Math.sin(a));
     x.stroke();
-    petal(x, a, r * 0.28, r * 0.5, r * 0.05);
-    x.fill();
-    dot(x, r * 0.575 * Math.cos(a + TAU / 24), r * 0.575 * Math.sin(a + TAU / 24), r * 0.016);
   }
-  circle(x, r * 0.15, w * 1.4);
-  dot(x, 0, 0, r * 0.07);
+  // Anel da eclíptica inclinado e faixa zodiacal dupla
+  x.save();
+  x.rotate(-0.42);
+  x.lineWidth = w * 1.45;
+  x.beginPath();
+  x.ellipse(0, 0, r * 0.84, r * 0.32, 0, 0, TAU);
+  x.stroke();
+  x.lineWidth = w * 0.75;
+  x.beginPath();
+  x.ellipse(0, 0, r * 0.76, r * 0.25, 0, 0, TAU);
+  x.stroke();
+  // Anel coluro perpendicular
+  x.lineWidth = w * 1.05;
+  x.beginPath();
+  x.ellipse(0, 0, r * 0.34, r * 0.8, 0, 0, TAU);
+  x.stroke();
+  // Eixo polar com flecha astronômica
+  x.lineWidth = w * 1.15;
+  x.beginPath();
+  x.moveTo(0, -r * 1.02);
+  x.lineTo(0, r * 0.96);
+  x.stroke();
+  x.beginPath();
+  x.moveTo(0, -r * 1.06);
+  x.lineTo(-r * 0.055, -r * 0.92);
+  x.lineTo(0, -r * 0.96);
+  x.lineTo(r * 0.055, -r * 0.92);
+  x.closePath();
+  x.fill();
+  // Pequena esfera central irradiante
+  circle(x, r * 0.14, w * 1.2);
+  dot(x, 0, 0, r * 0.075);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU;
+    x.lineWidth = w * 0.7;
+    x.beginPath();
+    x.moveTo(r * 0.16 * Math.cos(a), r * 0.16 * Math.sin(a));
+    x.lineTo(r * 0.25 * Math.cos(a), r * 0.25 * Math.sin(a));
+    x.stroke();
+  }
+  x.restore();
+  // Pedestal clássico na base
+  x.lineWidth = w * 1.3;
+  x.beginPath();
+  x.moveTo(0, r * 0.88);
+  x.lineTo(0, r * 1.02);
+  x.stroke();
+  x.beginPath();
+  x.moveTo(-r * 0.26, r * 1.02);
+  x.quadraticCurveTo(0, r * 0.94, r * 0.26, r * 1.02);
+  x.lineTo(r * 0.34, r * 1.08);
+  x.lineTo(-r * 0.34, r * 1.08);
+  x.closePath();
+  x.fill();
+  // Estrelas cardinais sutis
+  star4(x, -r * 0.96, -r * 0.56, r * 0.09);
+  star4(x, r * 0.96, -r * 0.56, r * 0.09);
+  dot(x, -r * 0.9, r * 0.58, r * 0.028);
+  dot(x, r * 0.9, r * 0.58, r * 0.028);
 }
 
-function wave(x, r, fine) {
+/** 2. Arco ogival gótico com rosácea de catedral (arquitetura universitária clássica). */
+function gothicArch(x, r, fine) {
+  const w = r * 0.016;
+  const archPath = (hw, topY, botY) => {
+    const springY = topY + (botY - topY) * 0.44;
+    x.beginPath();
+    x.moveTo(-hw, botY);
+    x.lineTo(-hw, springY);
+    x.quadraticCurveTo(-hw, topY + (springY - topY) * 0.22, 0, topY);
+    x.quadraticCurveTo(hw, topY + (springY - topY) * 0.22, hw, springY);
+    x.lineTo(hw, botY);
+  };
   if (!fine) {
-    // a scroll curling over at both ends
-    const half = swirl(r * 0.5, -r * 0.02, r * 0.46, Math.PI * 0.86, 1.45, 1, 0.14, 40).reverse();
-    const all = [...half, [0, 0], ...half.map(([a, b]) => [-a, -b]).reverse()];
-    ribbon(x, all, (t) => r * (0.09 + 0.17 * Math.pow(Math.sin(Math.PI * t), 1.5)));
-    for (const m of [-1, 1]) dot(x, m * r * 0.5, -m * r * 0.02, r * 0.1);
+    x.lineWidth = r * 0.14;
+    archPath(r * 0.72, -r * 0.95, r * 0.9);
+    x.stroke();
+    circle(x, r * 0.24, r * 0.1);
+    x.beginPath();
+    x.moveTo(-r * 0.86, r * 0.9);
+    x.lineTo(r * 0.86, r * 0.9);
+    x.stroke();
     return;
   }
-  const w = r * 0.014;
-  circle(x, r, w * 1.6);
-  circle(x, r * 0.965, w * 0.7);
-  waves(x, round(r * 0.725, r * 0.225), 16, r * 0.026);
-  circle(x, r * 0.69, w * 0.7);
-  circle(x, r * 0.655, w * 1.4);
-  // a second ring running the other way, and a boss
+  // Arco externo duplo com capitel e pedestal
+  x.lineWidth = w * 1.65;
+  archPath(r * 0.74, -r * 1.02, r * 0.86);
+  x.stroke();
+  x.lineWidth = w * 0.85;
+  archPath(r * 0.64, -r * 0.9, r * 0.86);
+  x.stroke();
+  // Colunetas laterais com base e capitel
+  for (const s of [-1, 1]) {
+    x.lineWidth = w * 1.25;
+    x.beginPath();
+    x.moveTo(s * r * 0.56, -r * 0.16);
+    x.lineTo(s * r * 0.56, r * 0.84);
+    x.stroke();
+    x.fillRect(s * r * 0.56 - r * 0.09, -r * 0.2, r * 0.18, r * 0.045);
+    x.fillRect(s * r * 0.56 - r * 0.08, r * 0.8, r * 0.16, r * 0.05);
+  }
+  // Rosácea gótica (óculo com 8 pétalas rendilhadas) no alto do arco
   x.save();
-  x.scale(-1, 1);
-  waves(x, round(r * 0.355, r * 0.21), 9, r * 0.024);
-  x.restore();
-  circle(x, r * 0.325, w * 0.7);
-  for (let i = 0; i < 10; i++) {
-    petal(x, (i / 10) * TAU, r * 0.075, r * 0.29, r * 0.1);
-    x.fill();
+  x.translate(0, -r * 0.36);
+  circle(x, r * 0.29, w * 1.35);
+  circle(x, r * 0.23, w * 0.7);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU;
+    petal(x, a, r * 0.06, r * 0.22, r * 0.095);
+    x.lineWidth = w * 0.85;
+    x.stroke();
+    dot(x, r * 0.16 * Math.cos(a + TAU / 16), r * 0.16 * Math.sin(a + TAU / 16), r * 0.016);
   }
   dot(x, 0, 0, r * 0.045);
-}
-
-function palmette(x, r, fine) {
-  const half = (scale, n, w, spread) => {
-    for (let i = -n; i <= n; i++) {
-      const k = Math.abs(i) / n;
-      const L = scale * (1 - 0.46 * Math.pow(k, 1.7));
-      const pts = [];
-      for (let j = 0; j <= 22; j++) {
-        const t = j / 22;
-        const a = (i / n) * spread * (0.5 + 0.62 * t);
-        const d = L * (0.16 + 0.84 * t);
-        pts.push([d * Math.sin(a), -d * Math.cos(a)]);
-      }
-      // narrow at the foot, a round club at the end
-      ribbon(x, pts, (t) => w * scale * (0.28 + 0.72 * Math.pow(t, 0.9)) * Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, (t - 0.86) / 0.14), 2))));
-    }
-  };
-  if (!fine) {
-    x.save();
-    x.translate(0, r * 0.62);
-    half(r * 1.55, 3, 0.2, 1.2);
-    for (const s of [-1, 1]) ribbon(x, swirl(s * r * 0.4, r * 0.12, r * 0.3, s > 0 ? Math.PI : 0, 1.1, s, 0.2, 30), (t) => r * (0.15 - 0.07 * t));
-    x.restore();
-    return;
-  }
-  x.save();
-  x.translate(0, r * 0.24);
-  half(r * 1.02, 5, 0.088, 1.36);
+  x.restore();
+  // Duas lancetas inferiores sob a rosácea
   for (const s of [-1, 1]) {
-    // the volutes it springs from, and the tendril that closes round it
-    ribbon(x, swirl(s * r * 0.2, r * 0.07, r * 0.17, s > 0 ? Math.PI * 1.02 : -Math.PI * 0.02, 1.6, s, 0.1), (t) => r * (0.04 - 0.02 * t));
-    const pts = [];
-    for (let i = 0; i <= 60; i++) {
-      const t = i / 60;
-      const a = Math.PI * (0.93 - 0.93 * t);
-      const k = r * (0.99 + 0.2 * Math.pow(t, 3)) * (1 - 0.3 * Math.pow(1 - t, 2));
-      pts.push([s * k * Math.sin(a) * 0.93, -k * Math.cos(a)]);
-    }
-    ribbon(x, pts, (t) => r * (0.03 - 0.014 * t));
-    ribbon(x, swirl(s * r * 0.31, r * 0.555, r * 0.14, s > 0 ? -Math.PI * 0.2 : -Math.PI * 0.8, 1.35, s, 0.12), (t) => r * (0.03 - 0.012 * t));
-    dot(x, s * r * 0.31, r * 0.55, r * 0.022);
+    x.save();
+    x.translate(s * r * 0.25, 0);
+    x.lineWidth = w * 1.05;
+    archPath(r * 0.22, -r * 0.02, r * 0.84);
+    x.stroke();
+    // Trifólio sutil no topo de cada lanceta
+    dot(x, 0, r * 0.2, r * 0.024);
+    x.restore();
   }
-  dot(x, 0, r * 0.02, r * 0.05);
-  x.save();
-  x.translate(0, r * 0.2);
-  x.scale(1, -1);
-  half(r * 0.4, 3, 0.13, 1.0);
-  x.restore();
-  x.restore();
+  // Mainel central
+  x.lineWidth = w * 1.15;
+  x.beginPath();
+  x.moveTo(0, -r * 0.05);
+  x.lineTo(0, r * 0.86);
+  x.stroke();
+  // Base escalonada e florão no pináculo
+  x.fillRect(-r * 0.84, r * 0.86, r * 1.68, r * 0.065);
+  x.fillRect(-r * 0.92, r * 0.94, r * 1.84, r * 0.06);
+  star4(x, 0, -r * 1.08, r * 0.075);
+  star4(x, -r * 0.78, -r * 0.68, r * 0.065);
+  star4(x, r * 0.78, -r * 0.68, r * 0.065);
 }
 
-function sun(x, r, fine) {
-  const ray = (a, r0, r1, w) => {
-    x.save();
-    x.rotate(a);
-    x.beginPath();
-    x.moveTo(r0, -w / 2);
-    x.lineTo(r1, 0);
-    x.lineTo(r0, w / 2);
-    x.closePath();
-    x.restore();
-  };
+/** 3. Ampulheta de gabinete envolta por ramos de louro clássico. */
+function hourglass(x, r, fine) {
+  const w = r * 0.016;
   if (!fine) {
-    for (let i = 0; i < 12; i++) {
-      ray((i / 12) * TAU, r * 0.46, i % 2 ? r * 0.8 : r, r * 0.17);
-      x.fill();
-    }
-    dot(x, 0, 0, r * 0.33);
+    x.lineWidth = r * 0.14;
+    x.beginPath();
+    x.moveTo(-r * 0.64, -r * 0.84);
+    x.lineTo(r * 0.64, -r * 0.84);
+    x.moveTo(-r * 0.64, r * 0.84);
+    x.lineTo(r * 0.64, r * 0.84);
+    x.stroke();
+    x.beginPath();
+    x.moveTo(-r * 0.48, -r * 0.82);
+    x.quadraticCurveTo(-r * 0.44, -r * 0.12, 0, 0);
+    x.quadraticCurveTo(r * 0.44, -r * 0.12, r * 0.48, -r * 0.82);
+    x.moveTo(-r * 0.48, r * 0.82);
+    x.quadraticCurveTo(-r * 0.44, r * 0.12, 0, 0);
+    x.quadraticCurveTo(r * 0.44, r * 0.12, r * 0.48, r * 0.82);
+    x.stroke();
     return;
   }
-  const w = r * 0.014;
-  const n = 24;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * TAU;
-    if (i % 2 === 0) {
-      ray(a, r * 0.375, r, r * 0.09);
-      x.lineWidth = w;
-      x.stroke();
-      ray(a, r * 0.42, r * 0.86, r * 0.036);
-      x.fill();
-    } else {
-      // a flame between two straight rays
-      const pts = [];
-      for (let j = 0; j <= 40; j++) {
-        const t = j / 40;
-        const d = r * (0.375 + 0.5 * t);
-        const b = a + ((0.05 * Math.sin(t * TAU * 1.35)) / (0.6 + t)) * Math.min(1, t * 3);
-        pts.push([d * Math.cos(b), d * Math.sin(b)]);
+  // Tampos superior e inferior moldurados
+  for (const s of [-1, 1]) {
+    x.fillRect(-r * 0.56, s * r * 0.86 - (s > 0 ? 0 : r * 0.065), r * 1.12, r * 0.065);
+    x.fillRect(-r * 0.46, s * r * 0.79 - (s > 0 ? 0 : r * 0.045), r * 0.92, r * 0.045);
+  }
+  // Colunas torneadas laterais
+  for (const s of [-1, 1]) {
+    const px = s * r * 0.42;
+    x.lineWidth = w * 1.2;
+    x.beginPath();
+    x.moveTo(px, -r * 0.79);
+    x.lineTo(px, r * 0.79);
+    x.stroke();
+    for (const py of [-r * 0.55, 0, r * 0.55]) dot(x, px, py, r * 0.036);
+  }
+  // Bulbos de vidro
+  x.lineWidth = w * 1.4;
+  for (const s of [-1, 1]) {
+    x.beginPath();
+    x.moveTo(-r * 0.34, s * r * 0.77);
+    x.bezierCurveTo(-r * 0.35, s * r * 0.34, -r * 0.09, s * r * 0.14, 0, s * r * 0.02);
+    x.bezierCurveTo(r * 0.09, s * r * 0.14, r * 0.35, s * r * 0.34, r * 0.34, s * r * 0.77);
+    x.stroke();
+  }
+  // Areia superior, filete central e duna inferior
+  x.beginPath();
+  x.moveTo(-r * 0.22, -r * 0.36);
+  x.quadraticCurveTo(0, -r * 0.29, r * 0.22, -r * 0.36);
+  x.quadraticCurveTo(r * 0.08, -r * 0.12, 0, -r * 0.04);
+  x.quadraticCurveTo(-r * 0.08, -r * 0.12, -r * 0.22, -r * 0.36);
+  x.closePath();
+  x.fill();
+  for (let i = 0; i < 6; i++) dot(x, 0, r * (0.06 + i * 0.085), r * 0.015);
+  x.beginPath();
+  x.moveTo(-r * 0.29, r * 0.74);
+  x.quadraticCurveTo(0, r * 0.36, r * 0.29, r * 0.74);
+  x.closePath();
+  x.fill();
+  // Ramos de louro abraçando a ampulheta
+  for (const s of [-1, 1]) {
+    const stem = [];
+    for (let i = 0; i <= 28; i++) {
+      const t = i / 28;
+      const a = Math.PI * (0.64 - 0.96 * t);
+      stem.push([s * r * (0.86 * Math.sin(a) + 0.1), r * (0.84 * Math.cos(a) + 0.12)]);
+    }
+    ribbon(x, stem, (t) => r * (0.028 - 0.015 * t));
+    for (let i = 2; i < 24; i += 4) {
+      const p = stem[i];
+      const q = stem[i + 1];
+      const ang = Math.atan2(q[1] - p[1], q[0] - p[0]);
+      for (const side of [-1, 1]) {
+        x.save();
+        x.translate(p[0], p[1]);
+        petal(x, ang + side * 0.52, 0, r * 0.19, r * 0.078);
+        x.fill();
+        x.restore();
       }
-      ribbon(x, pts, (t) => r * 0.062 * Math.pow(1 - t, 0.8) + 0.001);
     }
   }
-  circle(x, r * 0.35, w * 1.7);
-  circle(x, r * 0.31, w * 0.7);
-  beads(x, 30, r * 0.268, r * 0.0125);
-  circle(x, r * 0.226, w * 0.7);
-  for (let i = 0; i < 8; i++) {
-    petal(x, (i / 8) * TAU, r * 0.05, r * 0.2, r * 0.082);
-    x.fill();
+  star4(x, 0, -r * 1.01, r * 0.08);
+}
+
+/** 4. Livro aberto, pena de ganso e chama de vela (ex-libris erudito). */
+function scholarBook(x, r, fine) {
+  const w = r * 0.016;
+  if (!fine) {
+    x.lineWidth = r * 0.13;
+    for (const s of [-1, 1]) {
+      x.beginPath();
+      x.moveTo(0, r * 0.42);
+      x.quadraticCurveTo(s * r * 0.42, r * 0.16, s * r * 0.88, r * 0.34);
+      x.lineTo(s * r * 0.88, -r * 0.38);
+      x.quadraticCurveTo(s * r * 0.42, -r * 0.56, 0, -r * 0.28);
+      x.stroke();
+    }
+    dot(x, 0, -r * 0.68, r * 0.14);
+    return;
   }
-  dot(x, 0, 0, r * 0.034);
+  // Pena de ganso diagonal ao fundo
+  x.save();
+  x.translate(r * 0.05, -r * 0.06);
+  x.rotate(-0.56);
+  const quill = [];
+  for (let i = 0; i <= 30; i++) {
+    const t = i / 30;
+    quill.push([r * (-0.98 + 1.98 * t), r * (0.08 * Math.sin(t * Math.PI))]);
+  }
+  ribbon(x, quill, (t) => r * (0.012 + 0.022 * Math.sin(t * Math.PI)));
+  // Barbas da pena
+  x.beginPath();
+  x.moveTo(-r * 0.38, r * 0.04);
+  x.bezierCurveTo(-r * 0.05, -r * 0.24, r * 0.58, -r * 0.22, r * 0.98, 0);
+  x.bezierCurveTo(r * 0.56, r * 0.18, -r * 0.02, r * 0.22, -r * 0.38, r * 0.04);
+  x.closePath();
+  x.lineWidth = w * 1.15;
+  x.stroke();
+  for (let i = 0; i < 8; i++) {
+    const t = 0.24 + i * 0.088;
+    const bx = r * (-0.98 + 1.98 * t);
+    x.lineWidth = w * 0.65;
+    x.beginPath();
+    x.moveTo(bx, 0);
+    x.lineTo(bx + r * 0.11, -r * (0.14 - Math.abs(t - 0.62) * 0.18));
+    x.moveTo(bx, 0);
+    x.lineTo(bx + r * 0.1, r * (0.12 - Math.abs(t - 0.62) * 0.15));
+    x.stroke();
+  }
+  x.restore();
+
+  // Livro aberto em perspectiva na metade inferior
+  const by = r * 0.28;
+  for (const s of [-1, 1]) {
+    x.lineWidth = w * 1.5;
+    x.beginPath();
+    x.moveTo(0, by + r * 0.42);
+    x.quadraticCurveTo(s * r * 0.44, by + r * 0.22, s * r * 0.88, by + r * 0.36);
+    x.lineTo(s * r * 0.82, by - r * 0.26);
+    x.quadraticCurveTo(s * r * 0.4, by - r * 0.4, 0, by - r * 0.18);
+    x.closePath();
+    x.stroke();
+    // Corte das folhas por baixo
+    x.lineWidth = w * 0.9;
+    x.beginPath();
+    x.moveTo(0, by + r * 0.5);
+    x.quadraticCurveTo(s * r * 0.46, by + r * 0.31, s * r * 0.92, by + r * 0.44);
+    x.stroke();
+    // Linhas tipográficas gravadas nas páginas
+    x.lineWidth = w * 0.65;
+    for (let l = 0; l < 4; l++) {
+      const ly = by - r * 0.12 + l * r * 0.11;
+      x.beginPath();
+      x.moveTo(s * r * 0.14, ly);
+      x.quadraticCurveTo(s * r * 0.42, ly - r * 0.06, s * r * 0.68, ly + r * 0.02);
+      x.stroke();
+    }
+  }
+  // Fita marcadora saindo da lombada
+  x.beginPath();
+  x.moveTo(-r * 0.04, by + r * 0.45);
+  x.lineTo(r * 0.04, by + r * 0.45);
+  x.lineTo(r * 0.055, by + r * 0.72);
+  x.lineTo(0, by + r * 0.64);
+  x.lineTo(-r * 0.055, by + r * 0.72);
+  x.closePath();
+  x.fill();
+
+  // Chama de vela radiante e estrelas no topo
+  x.save();
+  x.translate(0, -r * 0.58);
+  x.beginPath();
+  x.moveTo(0, -r * 0.36);
+  x.bezierCurveTo(r * 0.16, -r * 0.12, r * 0.16, r * 0.14, 0, r * 0.22);
+  x.bezierCurveTo(-r * 0.16, r * 0.14, -r * 0.16, -r * 0.12, 0, -r * 0.36);
+  x.closePath();
+  x.lineWidth = w * 1.25;
+  x.stroke();
+  x.beginPath();
+  x.moveTo(0, -r * 0.18);
+  x.bezierCurveTo(r * 0.065, -r * 0.04, r * 0.065, r * 0.09, 0, r * 0.14);
+  x.bezierCurveTo(-r * 0.065, r * 0.09, -r * 0.065, -r * 0.04, 0, -r * 0.18);
+  x.closePath();
+  x.fill();
+  for (let i = -3; i <= 3; i++) {
+    const a = -Math.PI / 2 + i * 0.34;
+    x.lineWidth = w * 0.75;
+    x.beginPath();
+    x.moveTo(r * 0.3 * Math.cos(a), r * 0.3 * Math.sin(a));
+    x.lineTo(r * 0.44 * Math.cos(a), r * 0.44 * Math.sin(a));
+    x.stroke();
+  }
+  x.restore();
+  star4(x, -r * 0.68, -r * 0.62, r * 0.085);
+  star4(x, r * 0.68, -r * 0.62, r * 0.085);
+}
+
+/** 5. Mariposa noturna e lua crescente (gravura naturalista dark academia). */
+function nocturneMoth(x, r, fine) {
+  const w = r * 0.016;
+  if (!fine) {
+    // Lua crescente abraçando uma estrela de 4 pontas
+    x.beginPath();
+    x.arc(0, 0, r * 0.82, 0.35, TAU - 0.35);
+    x.arc(r * 0.32, 0, r * 0.66, TAU - 0.55, 0.55, true);
+    x.closePath();
+    x.fill();
+    star4(x, r * 0.34, 0, r * 0.32);
+    return;
+  }
+  // Lua crescente delicada no topo
+  x.save();
+  x.translate(0, -r * 0.68);
+  x.beginPath();
+  x.arc(0, 0, r * 0.25, 0.2, Math.PI - 0.2, false);
+  x.arc(0, -r * 0.1, r * 0.22, Math.PI - 0.35, 0.35, true);
+  x.closePath();
+  x.fill();
+  x.restore();
+
+  // Corpo central da mariposa
+  x.save();
+  x.translate(0, r * 0.14);
+  x.beginPath();
+  x.ellipse(0, 0, r * 0.075, r * 0.38, 0, 0, TAU);
+  x.fill();
+  dot(x, 0, -r * 0.42, r * 0.068);
+  // Antenas plumosas
+  for (const s of [-1, 1]) {
+    x.lineWidth = w * 0.95;
+    x.beginPath();
+    x.moveTo(s * r * 0.04, -r * 0.46);
+    x.quadraticCurveTo(s * r * 0.16, -r * 0.72, s * r * 0.32, -r * 0.74);
+    x.stroke();
+    // Asas superiores
+    x.lineWidth = w * 1.45;
+    x.beginPath();
+    x.moveTo(s * r * 0.06, -r * 0.26);
+    x.bezierCurveTo(s * r * 0.44, -r * 0.62, s * r * 0.98, -r * 0.52, s * r * 0.95, -r * 0.1);
+    x.bezierCurveTo(s * r * 0.92, r * 0.12, s * r * 0.52, r * 0.16, s * r * 0.07, r * 0.02);
+    x.closePath();
+    x.stroke();
+    // Nervuras e ocelo da asa superior
+    x.lineWidth = w * 0.75;
+    x.beginPath();
+    x.moveTo(s * r * 0.12, -r * 0.18);
+    x.quadraticCurveTo(s * r * 0.48, -r * 0.36, s * r * 0.82, -r * 0.24);
+    x.moveTo(s * r * 0.12, -r * 0.08);
+    x.quadraticCurveTo(s * r * 0.45, -r * 0.14, s * r * 0.76, -r * 0.04);
+    x.stroke();
+    x.save();
+    x.translate(s * r * 0.54, -r * 0.22);
+    circle(x, r * 0.11, w * 1.0);
+    dot(x, 0, 0, r * 0.045);
+    x.restore();
+    // Asas inferiores com cauda sutil
+    x.lineWidth = w * 1.3;
+    x.beginPath();
+    x.moveTo(s * r * 0.07, r * 0.04);
+    x.bezierCurveTo(s * r * 0.48, r * 0.12, s * r * 0.74, r * 0.36, s * r * 0.52, r * 0.62);
+    x.bezierCurveTo(s * r * 0.42, r * 0.74, s * r * 0.34, r * 0.86, s * r * 0.28, r * 0.92);
+    x.bezierCurveTo(s * r * 0.24, r * 0.72, s * r * 0.16, r * 0.56, s * r * 0.06, r * 0.36);
+    x.closePath();
+    x.stroke();
+    dot(x, s * r * 0.35, r * 0.38, r * 0.042);
+  }
+  x.restore();
+
+  // Estrelas e pontos constelares em volta
+  star4(x, -r * 0.74, -r * 0.66, r * 0.085);
+  star4(x, r * 0.74, -r * 0.66, r * 0.085);
+  star4(x, 0, r * 0.88, r * 0.07);
+  dot(x, -r * 0.82, r * 0.54, r * 0.026);
+  dot(x, r * 0.82, r * 0.54, r * 0.026);
 }
 
 // ornament, the running pattern of its border, how wide one of its units is (of the pattern's height), and the lines that
 // close a spine at head and tail (cm: width, or space if negative)
 const DIES = {
-  rings: { draw: rosette, run: reels, unit: 1.5, lines: [0.085, -0.075, 0.03] },
-  grid: { draw: key, run: meander, unit: 4 / 3, lines: [0.03, -0.07, 0.085, -0.07, 0.03] },
-  waves: { draw: wave, run: waves, unit: 1.28, lines: [0.04, -0.09, 0.04] },
-  stack: { draw: palmette, run: leaves, unit: 0.86, lines: [0.11] },
-  orbit: { draw: sun, run: lozenges, unit: 1.15, lines: [0.03, -0.06, 0.03, -0.06, 0.03] },
+  rings: { draw: astrolabe, run: reels, unit: 1.5, lines: [0.085, -0.075, 0.03] },
+  grid: { draw: gothicArch, run: meander, unit: 4 / 3, lines: [0.03, -0.07, 0.085, -0.07, 0.03] },
+  waves: { draw: hourglass, run: waves, unit: 1.28, lines: [0.04, -0.09, 0.04] },
+  stack: { draw: scholarBook, run: leaves, unit: 0.86, lines: [0.11] },
+  orbit: { draw: nocturneMoth, run: lozenges, unit: 1.15, lines: [0.03, -0.06, 0.03, -0.06, 0.03] },
 };
 const dieOf = (look) => DIES[look.motif] || DIES.rings;
 
@@ -787,12 +1058,28 @@ export function coverArt(meta, look, W, H, aniso, res = 72) {
     for (const cy of [at + band / 2, H - at - band / 2]) {
       x.save();
       x.translate(cx, cy);
-      rosette(x, band * 0.36, false);
+      cornerRosette(x, band * 0.36);
       x.restore();
     }
   coat(x, FOIL);
   const inner = at + band + 0.26 * k;
-  frame(inner, 0.035 * k);
+  frame(inner, 0.04 * k);
+  // Cantoneiras clássicas douradas nos quatro cantos internos da moldura
+  const fl = 0.72 * k;
+  for (const [cx, cy, sx, sy] of [[inner, inner, 1, 1], [W - inner, inner, -1, 1], [W - inner, H - inner, -1, -1], [inner, H - inner, 1, -1]]) {
+    x.save();
+    x.translate(cx, cy);
+    x.scale(sx, sy);
+    x.lineWidth = 0.034 * k;
+    x.beginPath();
+    x.moveTo(0.14 * k, fl);
+    x.quadraticCurveTo(0.18 * k, 0.18 * k, fl, 0.14 * k);
+    x.stroke();
+    dot(x, 0.3 * k, 0.3 * k, 0.055 * k);
+    dot(x, 0.14 * k, fl + 0.12 * k, 0.032 * k);
+    dot(x, fl + 0.12 * k, 0.14 * k, 0.032 * k);
+    x.restore();
+  }
 
   // the title, in capitals broken as evenly as they go
   const [main, rest] = titleParts(meta.title);

@@ -467,7 +467,8 @@ export class GratisUI {
       await app.addFiles([arquivo]);
       // (it was already here: the same book by its name)
       const igual = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
-      const novo = app.metas.find((m) => !antes.has(m.id)) || app.metas.find((m) => m.title && igual(b.titulo).startsWith(igual(m.title)));
+      const alvo = igual(b.titulo);
+      const novo = app.metas.find((m) => !antes.has(m.id)) || (alvo && app.metas.find((m) => igual(m.title) === alvo));
       if (novo) {
         novo.gutenberg = b.id;
         store.putBooks([novo]).catch((err) => console.warn('gutenberg', err));

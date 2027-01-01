@@ -8,7 +8,7 @@ import { gunzipSync } from 'node:zlib';
 
 const ORIGEM = process.env.GUTENBERG || 'https://www.gutenberg.org';
 const ARQUIVO = process.env.ARQUIVO || 'https://archive.org';
-const CAB = { 'user-agent': 'FolioLeitor/1.0' };
+const CAB = { 'user-agent': 'PlatusLeitor/1.0' };
 const SEMANA = 7 * 86400e3;
 const MAIOR = 150e6;
 const MUITOS = 120; // livros por resposta
@@ -284,16 +284,16 @@ export function rotasGratuitas(pasta) {
     try {
       await vindo;
     } catch {
-      throw falha(502, 'Project Gutenberg did not answer');
+      throw falha(502, 'o Project Gutenberg não respondeu');
     }
   }
 
   return async (req, res, url, { json, falha }) => {
     const p = url.pathname;
     if (!p.startsWith('/api/gratuitos')) return false;
-    if (req.method !== 'GET') throw falha(405, 'this is read only');
+    if (req.method !== 'GET') throw falha(405, 'somente leitura');
     // (também para ler: assim um outro site não faz este computador baixar coisas)
-    if (req.headers['x-folio'] !== '1') throw falha(403, 'only Folio may change the library');
+    if (req.headers['x-folio'] !== '1') throw falha(403, 'apenas o Platus pode acessar este serviço');
     if (p === '/api/gratuitos') {
       await pronto(falha);
       json(res, procurar(indice, (url.searchParams.get('q') || '').slice(0, 200), (url.searchParams.get('lingua') || '').slice(0, 5)));
@@ -315,31 +315,31 @@ export function rotasGratuitas(pasta) {
       try {
         b = await capa(c[3] || +c[1], !!c[2]);
       } catch {
-        throw falha(502, c[3] ? 'the Internet Archive did not answer' : 'Project Gutenberg did not answer');
+        throw falha(502, c[3] ? 'o Internet Archive não respondeu' : 'o Project Gutenberg não respondeu');
       }
-      if (!b.length) throw falha(404, 'it does not exist');
+      if (!b.length) throw falha(404, 'não encontrado');
       res.writeHead(200, { 'content-type': b[0] === 0x89 ? 'image/png' : 'image/jpeg', 'content-length': b.length, 'cache-control': 'private, max-age=2592000' });
       res.end(b);
       return true;
     }
     const m = /^\/api\/gratuitos\/(\d{1,7})$/.exec(p);
-    if (!m) throw falha(404, 'it does not exist');
+    if (!m) throw falha(404, 'não encontrado');
     let r = null;
     for (const forma of ['epub3.images', 'epub.noimages']) {
       try {
         r = await fetch(`${ORIGEM}/ebooks/${m[1]}.${forma}`, { headers: CAB, signal: AbortSignal.timeout(120e3) });
       } catch {
-        throw falha(502, 'Project Gutenberg did not answer');
+        throw falha(502, 'o Project Gutenberg não respondeu');
       }
       if (r.ok && /epub/.test(r.headers.get('content-type') || '')) break;
       await r.body?.cancel();
       r = null;
     }
-    if (!r) throw falha(404, 'this book has no version Folio can open');
+    if (!r) throw falha(404, 'este livro não tem versão que o Platus possa abrir');
     const n = +r.headers.get('content-length') || 0;
     if (n > MAIOR) {
       await r.body.cancel();
-      throw falha(413, 'too large');
+      throw falha(413, 'arquivo grande demais');
     }
     res.writeHead(200, { 'content-type': 'application/epub+zip', 'cache-control': 'no-store', ...(n && { 'content-length': n }) });
     await pipeline(Readable.fromWeb(r.body), res);

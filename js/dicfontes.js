@@ -36,11 +36,16 @@ function carregarCache() {
 }
 function salvarCache() {
   if (!memCache) return;
-  try {
-    while (memCache.size > CACHE_MAX) memCache.delete(memCache.keys().next().value);
-    localStorage.setItem(CACHE_KEY, JSON.stringify([...memCache]));
-  } catch {
-    /* quota cheia */
+  while (memCache.size > CACHE_MAX) memCache.delete(memCache.keys().next().value);
+  for (let tries = 0; tries < 2; tries++) {
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify([...memCache]));
+      return;
+    } catch {
+      // Cota cheia: descarta os 25% mais antigos e tenta salvar novamente uma vez.
+      const drop = Math.max(1, Math.ceil(memCache.size * 0.25));
+      for (let i = 0; i < drop && memCache.size; i++) memCache.delete(memCache.keys().next().value);
+    }
   }
 }
 

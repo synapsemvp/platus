@@ -26,6 +26,7 @@ uniform mat4 unproject; // the screen to the room
 uniform vec3 eye;
 uniform float floors[${FLOORS}]; // heights, the current one first
 uniform vec4 ground; // from z, to z; 1 a sweep, 0 a wall close behind; how much the ground mirrors
+uniform float bayHalf; // half-width of the bookcase niche (1e4 when unbounded)
 uniform float ledge; // how thick the boards are that come out of the wall itself (0: there are none, or real ones)
 vec3 view() {
   vec4 q = unproject * vec4(vS, 1.0, 1.0);
@@ -54,7 +55,7 @@ vec3 groundAt(vec3 v, out vec3 n, out float lies) {
     if (v.y > -1e-4 || lies > 0.5) break;
     float t = (floors[i] - eye.y) / v.y;
     vec3 g = eye + v * t;
-    if (g.z > ground.x && g.z < ground.y) { p = vec3(g.x, floors[i], g.z); lies = 1.0; base = floors[i]; }
+    if (g.z > ground.x && g.z < ground.y && abs(g.x) < bayHalf) { p = vec3(g.x, floors[i], g.z); lies = 1.0; base = floors[i]; }
   }
   n = vec3(0.0, lies, 1.0 - lies);
   if (ground.z > 0.5) { // the ground turns up into the wall
@@ -327,6 +328,7 @@ export class Stage {
       ledge: { value: 0 },
       lips: { value: Array.from({ length: FLOORS }, () => new THREE.Vector2(-9, -9)) }, // where on the screen a board's front begins and ends
       ground: { value: new THREE.Vector4(-100, 100, 1, 0) },
+      bayHalf: { value: 1e4 },
       boxA: { value: v4() },
       boxB: { value: v4() },
       boxC: { value: Array.from({ length: MAX }, () => new THREE.Vector3()) },
@@ -437,9 +439,10 @@ void main() {
   }
 
   /** What they stand on. rows: the visible shelves' heights; back, front: from the wall to the boards' front edge; ledge: how thick boards of the wall's own are. */
-  stand({ rows, sweep, back, front, mirror, ledge = 0 }) {
+  stand({ rows, sweep, back, front, mirror, ledge = 0, bayHalf = 1e4 }) {
     const u = this.uniforms;
     u.ledge.value = ledge;
+    u.bayHalf.value = bayHalf;
     u.floors.value = [0, 1, 2].map((i) => rows[i] ?? -1e4);
     if (sweep) u.ground.value.set(back - SWEEP, 1e4, 1, mirror);
     else u.ground.value.set(back, front, 0, mirror);

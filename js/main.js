@@ -247,21 +247,22 @@ class App {
     if (this.renderer.getPixelRatio() !== ratio) this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
-    // framing: books ≈ 64 % of the height, but always show a few volumes either side
+    // framing: books ≈ 52 % of the height so the carved dentil crown & title above sit cleanly while staying close
     const tanH = Math.tan((FOV * DEG) / 2);
     const bookH = 24.3 * 0.8;
     const aspect = w / h;
-    const dH = bookH / (0.64 * 2 * tanH);
+    const dH = bookH / (0.52 * 2 * tanH);
     const minW = aspect < 0.8 ? 27 : 34;
     const dW = minW / (2 * tanH * aspect);
     const dist = Math.max(dH, dW);
-    const centerPx = h * 0.515;
+    const centerPx = h * 0.59;
     const yOff = ((centerPx - h / 2) / h) * 2 * tanH * dist;
     this.cameraBase.set(0, yOff, SHELF_Z + dist);
     this.camera.position.copy(this.cameraBase);
     this.camera.updateProjectionMatrix();
     if (this.stage) this.stage.stale = true;
     this.magnifier && this.magnifier.setSize(w, h, this.renderer.getPixelRatio(), this.renderer.capabilities.maxTextureSize);
+    if (this.shelf) this.shelf.resize();
     this.titles.layout();
     if (this.reader) this.reader.resize();
     if (this.biblioteca) this.biblioteca.resize();
@@ -1984,10 +1985,13 @@ window.folio = app;
 app.init().catch((err) => {
   console.error(err);
   const msg = String(err.message || err);
-  const hint = /webgl/i.test(msg)
-    ? '<br><br>Dica: feche outras abas, abra direto no Chrome (Android) ou Safari (iPad), desative a economia de bateria ou reinicie o navegador.'
-    : '';
-  document.body.insertAdjacentHTML('beforeend', `<p style="position:fixed;left:16px;right:16px;bottom:60px;font:13px/1.45 sans-serif;color:#1a1917;background:rgba(255,255,255,.9);padding:12px 14px;border-radius:10px">Não foi possível iniciar o Platus: ${msg}${hint}</p>`);
+  const p = document.createElement('p');
+  p.style.cssText = 'position:fixed;left:16px;right:16px;bottom:60px;font:13px/1.45 sans-serif;color:#1a1917;background:rgba(255,255,255,.9);padding:12px 14px;border-radius:10px';
+  p.textContent = `Não foi possível iniciar o Platus: ${msg}`;
+  if (/webgl/i.test(msg)) {
+    p.append(document.createElement('br'), document.createElement('br'), 'Dica: feche outras abas, abra direto no Chrome (Android) ou Safari (iPad), desative a economia de bateria ou reinicie o navegador.');
+  }
+  document.body.append(p);
 });
 
 // Offline support. Service workers need a secure context (https:// or localhost); add ?dev to the URL

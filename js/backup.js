@@ -11,6 +11,7 @@ import { unzip, zip } from './zip.js';
 
 const VERSION = 1;
 const NOT_KEPT = /^folio\.(hint\.|test)/;
+const isKeptPref = (k) => (k.startsWith('folio.') && !NOT_KEPT.test(k)) || k === 'platus.folded';
 
 /** → a File. `step(i, n, title)` as it goes. */
 export async function makeBackup(metas, step = () => {}) {
@@ -45,7 +46,7 @@ export async function makeBackup(metas, step = () => {}) {
   const settings = {};
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (k.startsWith('folio.') && !NOT_KEPT.test(k)) settings[k] = localStorage.getItem(k);
+    if (isKeptPref(k)) settings[k] = localStorage.getItem(k);
   }
   const made = new Date();
   const json = new Blob([JSON.stringify({ folio: VERSION, made: made.toISOString(), books, marks, shelves: loadShelves(), settings })], { type: 'application/json' });
@@ -89,14 +90,14 @@ export async function restoreBackup({ parts, lib }, metas, step = () => {}) {
   };
   if (fresh) for (const s of lib.shelves || []) if (s && s.id) shelfFor(s.id, s.name);
   const here = new Map(metas.filter((m) => m.fingerprint).map((m) => [m.fingerprint, m]));
-  const ids = new Set(metas.map((m) => m.id));
+  const ids = new Set([...metas.map((m) => m.id), ...(await store.goneBooks()).map((m) => m.id)]);
   let i = 0;
   for (const { file, made, ...was } of lib.books) {
     step(i++, lib.books.length, was.title);
     const marks = new Map((lib.marks || {})[was.id] || []);
     const mine = here.get(was.fingerprint) || metas.find((m) => m.id === was.id && m.size === was.size);
     if (mine) {
-      if (await join(mine, was, marks, { pdf: parts.get(file), map: made && parts.get(made.map) })) res.marked.push(mine.id);
+      if (await join(mine, was, marks, { pdf: parts.get(file), map: made && parts.get(made.map), own: parts.get(`covers/${was.id}.own.jpg`) })) res.marked.push(mine.id);
       res.joined++;
       continue;
     }
@@ -119,7 +120,7 @@ export async function restoreBackup({ parts, lib }, metas, step = () => {}) {
     res.added.push(meta);
   }
   if (fresh && res.added.length) {
-    for (const [k, v] of Object.entries(lib.settings || {})) if (k.startsWith('folio.') && !NOT_KEPT.test(k)) localStorage.setItem(k, v);
+    for (const [k, v] of Object.entries(lib.settings || {})) if (isKeptPref(k)) localStorage.setItem(k, v);
     res.settings = true;
   }
   saveShelves(shelves);
@@ -164,7 +165,10 @@ async function join(mine, was, marks, theirs) {
   if (Object.keys(names).length) mine.flagNames = names;
   const looks = { ...(was.flagLooks || {}), ...(mine.flagLooks || {}) };
   if (Object.keys(looks).length) mine.flagLooks = looks;
-  if (!mine.own && was.own) mine.own = was.own;
+  if (!mine.own && was.own && theirs.own) {
+    await store.putOwnCover(mine.id, new Blob([await theirs.own.arrayBuffer()], { type: 'image/jpeg' }));
+    mine.own = was.own;
+  }
   if ((was.openedAt || 0) > (mine.openedAt || 0)) {
     mine.spread = was.spread;
     mine.openedAt = was.openedAt;

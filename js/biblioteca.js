@@ -1049,13 +1049,14 @@ export class Biblioteca {
     troca(roomUniforms.roomGlow, 0.05 * k, 0.034 * k, 0.018 * k);
     troca(R.shadeCone, -3, -2);
     troca(R.there, 0, 0);
-    const fs = [R.flameP.value.map((v) => v.clone()), R.flameC.value.map((v) => v.clone()), R.beamOn.value];
+    const fs = [R.flameP.value.map((v) => v.clone()), R.flameC.value.map((v) => v.clone()), R.beamOn.value, R.nicheHalf.value];
     this.focos?.forEach((p, i) => {
       R.flameP.value[i].set(p.x + x, p.y, p.z, 9);
       const c = 3300 * k * (this.L < 80 ? 0.62 : 1);
       R.flameC.value[i].set(c, c * 0.76, c * 0.47);
     });
     R.beamOn.value = 0;
+    R.nicheHalf.value = 1e4;
     try {
       f();
     } finally {
@@ -1063,6 +1064,7 @@ export class Biblioteca {
       fs[0].forEach((v, i) => R.flameP.value[i].copy(v));
       fs[1].forEach((v, i) => R.flameC.value[i].copy(v));
       R.beamOn.value = fs[2];
+      R.nicheHalf.value = fs[3];
     }
   }
 
